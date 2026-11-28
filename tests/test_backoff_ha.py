@@ -291,6 +291,7 @@ async def test_requests_in_flight_are_capped_across_entries(enable_custom_integr
     assert backoff.request_slot(hass) is backoff.request_slot(hass)
     assert tracking.peak == backoff.MAX_CONCURRENT_REQUESTS
     assert tracking.in_flight == 0
-    assert len(tracking.requests) == 30
+    # async_fetch_stations also asks which aerodromes are reporting: one more request each
+    assert len(tracking.requests) == 30 + 4
 
     assert await hass.config_entries.async_unload(entry.entry_id)
