@@ -11,6 +11,7 @@ from .const import (
 
 from . import metar
 from .http_limits import read_json_limited
+from .hydro import haversine  # also re-exported: config_flow and the tests import it from here
 from .provenance import Provenance
 from .thresholds import DayThresholds, NightThresholds
 
@@ -19,7 +20,7 @@ from astral.sun import sun, elevation
 from astral.moon import phase
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone, timedelta, UTC
-from math import radians, cos, sin, asin, sqrt
+from math import radians, cos, sin
 
 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -85,7 +86,7 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self):
         """Fetch the latest data from the API."""
-        _LOGGER.warning("Fetching data")
+        _LOGGER.debug("Fetching data")
         sensor_response = self.fetch_station_data(self.station_id)
         forecast_response = _fetch_forecast_data(self.hass, self.zone_id)
         ozone_response = self.fetch_air_quality_data(
@@ -203,7 +204,8 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
         precipitation_data = []
         temperature_data = []
 
-        for item in data.get("data", []):
+        rows = data.get("data") if isinstance(data, dict) else None
+        for item in rows or []:
             t = item["tipo"]
             # Collect all precipitation data points
             if t == "PREC":
@@ -212,7 +214,12 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
             if t.startswith("TARIA"):
                 temperature_data.append(item)
             # Keep only the latest item per type
-            if t not in latest_by_type or item["dataora"] > latest_by_type[t]["dataora"]:
+            # (on a tie, a row that gives a value beats one that does not)
+            if (t not in latest_by_type
+                    or item["dataora"] > latest_by_type[t]["dataora"]
+                    or (item["dataora"] == latest_by_type[t]["dataora"]
+                        and not _values_from_observation(latest_by_type[t])
+                        and _values_from_observation(item))):
                 latest_by_type[t] = item
                 dataora = item["dataora"]
 
@@ -236,6 +243,14 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
                     name=entry.get("nome_stazione"),
                     observed_at=observed_at,
                 )
+
+        if not sources:
+            # the station answered (an empty body, no rows, or only rows that
+            # give no usable value): there is nothing to show, and "dataora"
+            # may be unbound
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="no_station_data",
+                translation_placeholders={"station": str(station_id)})
 
         # prepare additional precipitation metrics
         # given that
@@ -787,20 +802,6 @@ def sort_locations_by_distance(locations, target_lat, target_lon):
         locations,
         key=lambda x: haversine(x['latitudine'], x['longitudine'], target_lat, target_lon)
     )
-
-def haversine(lat1, lon1, lat2, lon2):
-    """Calculate the distance in kilometers between two points."""
-    # Convert coordinates to radians
-    lat1, lon1, lat2, lon2 = map(radians, [lat1, lon1, lat2, lon2])
-
-    # Haversine formula
-    dlon = lon2 - lon1
-    dlat = lat2 - lat1
-    a = sin(dlat/2)**2 + cos(lat1) * cos(lat2) * sin(dlon/2)**2
-    c = 2 * asin(sqrt(a))
-    r = 6371  # Radius of Earth in kilometers
-
-    return c * r
 
 def mj_to_wm2(mj_per_m2, seconds=3600):
     """Convert MJ/m² per interval to W/m² (mean irradiance).
