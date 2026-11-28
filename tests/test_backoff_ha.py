@@ -286,7 +286,7 @@ async def test_requests_in_flight_are_capped_across_entries(enable_custom_integr
             # the brightness archive and the options-flow METAR discovery share the cap
             *(bs._fetch(hass, tracking, "https://x/meteo_brillanza_tabella?codseqst=902") for _ in range(4)),
             *(metar._async_reporting_icaos(hass, ["LIPZ"]) for _ in range(4)),
-            *(metar.async_fetch_stations(hass, 45.4, 11.9, lambda s: 0) for _ in range(4)),
+            *(metar.async_fetch_stations(hass, 45.4, 11.9, lambda lat, lon: 0) for _ in range(4)),
         )
     assert backoff.request_slot(hass) is backoff.request_slot(hass)
     assert tracking.peak == backoff.MAX_CONCURRENT_REQUESTS

@@ -46,7 +46,7 @@ async def test_archive_skips_when_recorder_missing():
 
 async def test_archive_imports_nearest_usable_stations():
     """Stations without readings are skipped and the others archived nearest first."""
-    hass = SimpleNamespace(config=SimpleNamespace(components={"recorder"}))
+    hass = SimpleNamespace(config=SimpleNamespace(components={"recorder"}), data={})
     readings = load_json("arpav_brightness_readings.json")
     session = FakeSession({
         "meteo_meteogrammi?": load_json("arpav_brightness_network.json"),
@@ -70,7 +70,7 @@ async def test_archive_imports_nearest_usable_stations():
 async def test_archive_oversized_response_is_a_client_error(monkeypatch):
     """A body over the limit reaches the callers as an aiohttp error, which they already handle."""
     monkeypatch.setattr(http_limits, "MAX_JSON_RESPONSE_BYTES", 10)
-    hass = SimpleNamespace(config=SimpleNamespace(components={"recorder"}))
+    hass = SimpleNamespace(config=SimpleNamespace(components={"recorder"}), data={})
     session = FakeSession({"meteo_meteogrammi?": load_json("arpav_brightness_network.json")})
     add = MagicMock()
     with (

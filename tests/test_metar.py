@@ -197,3 +197,15 @@ async def test_oversized_metar_responses_are_unusable_answers(monkeypatch):
     _, patcher = _patch_session(routes)
     with patcher, pytest.raises(http_limits.ResponseTooLargeError):
         await metar.async_fetch_stations(HASS, 45.4, 11.9, _distance)
+
+
+async def test_fetch_stations_bbox_has_at_most_four_decimals():
+    """The service answers 400 to a bbox with long coordinates (real ARPAV ones have 8 decimals)."""
+    session, patcher = _patch_session({"stationinfo": load_json("metar_stationinfo.json"), "/metar": []})
+    with patcher:
+        await metar.async_fetch_stations(HASS, 45.15926189, 11.95775646, _distance)
+
+    url = next(u for u in session.requests if "stationinfo" in u)
+    bbox = url.split("bbox=")[1].split("&")[0]
+    assert bbox == "43.6593,10.4578,46.6593,13.4578"
+    assert all(len(v.split(".")[1]) == 4 for v in bbox.split(","))

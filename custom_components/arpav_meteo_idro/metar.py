@@ -134,7 +134,8 @@ async def async_fetch_stations(hass, latitude, longitude, distance_of):
     """
 
     span = SEARCH_RANGE_DEGREES
-    bbox = f"{latitude - span},{longitude - span},{latitude + span},{longitude + span}"
+    # aviationweather.gov answers 400 to a bbox with more than 4 decimals
+    bbox = f"{latitude - span:.4f},{longitude - span:.4f},{latitude + span:.4f},{longitude + span:.4f}"
     url = f"{API_BASE}/stationinfo?bbox={bbox}&format=json"
 
     session = async_get_clientsession(hass)
