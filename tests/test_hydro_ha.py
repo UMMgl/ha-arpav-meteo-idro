@@ -19,7 +19,7 @@ from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.data_entry_flow import FlowResultType  # noqa: E402
 from homeassistant.helpers import entity_registry as er, issue_registry as ir  # noqa: E402
 from homeassistant.helpers.aiohttp_client import async_get_clientsession  # noqa: E402
-from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events  # noqa: E402
 
 from custom_components.arpav_meteo_idro import (  # noqa: E402
     LEGACY_ORDER_OPTION,
@@ -306,6 +306,38 @@ async def test_level_sensor_exposes_unrecorded_samples(enable_custom_integration
 
     from custom_components.arpav_meteo_idro.hydro_sensor import HydroSensor  # noqa: PLC0415
     assert "samples_24h" in HydroSensor._unrecorded_attributes  # noqa: SLF001
+
+
+async def test_an_unchanged_poll_writes_only_the_status_sensor(enable_custom_integrations, hass, arpav, freezer):
+    """Document what each poll costs the Recorder when ARPAV has published nothing new.
+
+    The README ("Data updates") states these numbers: the Status sensor changes
+    at every poll (``age_minutes``, ``last_successful_acquisition``), the others
+    only when a new sample arrives.
+    """
+    freezer.move_to(NOW)
+    entry = _entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data.coordinator
+    registry = er.async_get(hass)
+    entity_ids = {
+        key: registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}_hydro_287_{key}")
+        for key in ("level", "status", "trend")
+    }
+    assert all(entity_ids.values())
+    events = async_capture_events(hass, "state_changed")
+
+    for minutes in (5, 10):
+        events.clear()
+        freezer.move_to(NOW + timedelta(minutes=minutes))
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        changed = [event.data["entity_id"] for event in events]
+        assert changed.count(entity_ids["status"]) == 1
+        assert changed.count(entity_ids["level"]) == 0
+        assert changed.count(entity_ids["trend"]) == 0
 
 
 async def test_old_reading_is_stale(enable_custom_integrations, hass, arpav, freezer):
@@ -630,3 +662,61 @@ async def test_options_flow_rejects_invalid_ceiling(enable_custom_integrations, 
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {CONF_HYDRO_AXIS_CEILING: "invalid_axis_ceiling"}
     assert CONF_HYDRO_AXIS_CEILING not in entry.options
+
+
+async def _river_form(hass):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "hydro"})
+    assert result["step_id"] == "hydro"
+    return result
+
+
+def _select_options(result, field):
+    schema = next(f for f in result["data_schema"].schema if f.schema == field)
+    return result["data_schema"].schema[schema].config["options"]
+
+
+async def test_config_flow_lists_the_rivers_nearest_to_home_first(
+        enable_custom_integrations, hass, arpav, caplog):
+    """With a home near Padova the nearest rivers come first, labelled with the distance."""
+    await hass.config.async_update(latitude=45.4064, longitude=11.8768)
+    caplog.set_level("DEBUG")
+    caplog.clear()  # the core config update above logs the position itself
+    result = await _river_form(hass)
+    options = _select_options(result, "river")
+    values = [o["value"] for o in options]
+    assert values[:2] == ["Bacchiglione", "Brenta"]
+    assert sorted(values) == hydro.rivers(hydro.parse_registry(REGISTRY))
+    assert options[0]["label"].startswith("Bacchiglione – ") and options[0]["label"].endswith(" km")
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"river": "Bacchiglione"})
+    assert result["step_id"] == "hydro_stations"
+    station_options = _select_options(result, "stations")
+    assert all(o["label"].endswith(" km") for o in station_options)
+    assert any(o["value"] == "334" for o in station_options)
+
+    with patch("custom_components.arpav_meteo_idro.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"stations": ["334"]})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "hydro_bacchiglione"
+    assert result["data"] == {CONF_ENTRY_TYPE: ENTRY_TYPE_HYDRO, CONF_HYDRO_RIVER: "Bacchiglione"}
+    assert "45.4064" not in str(result["options"]) and "11.8768" not in str(result["options"])
+
+    # the position and the distances never reach the log
+    assert "45.4064" not in caplog.text and "11.8768" not in caplog.text
+    ours = "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("custom_components.arpav_meteo_idro"))
+    assert " km" not in ours
+
+
+async def test_config_flow_without_home_keeps_the_alphabetical_rivers(
+        enable_custom_integrations, hass, arpav):
+    """No home position: the options are today's alphabetical list, without distances."""
+    await hass.config.async_update(latitude=0.0, longitude=0.0)
+    result = await _river_form(hass)
+    options = _select_options(result, "river")
+    expected = hydro.rivers(hydro.parse_registry(REGISTRY))
+    assert [o["value"] for o in options] == expected
+    assert [o["label"] for o in options] == expected
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"river": "Bacchiglione"})
+    assert all(" km" not in o["label"] for o in _select_options(result, "stations"))
