@@ -21,6 +21,10 @@ with the evidence register: every quarter (first review **2027-02-16**) and
 whenever a workflow or a requirement changes. A link that no longer resolves
 turns the row into a gap.
 
+**Update of 2026-11-28 (against `main` at `f3d29e7`, pull request
+[#95](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/95)):** only the G2 / SR-8 rows changed (closed).
+Everything else is the baseline of 2026-11-26 above, not re-checked.
+
 How to read the columns of the tables: *When it runs* is read from the `on:`
 block of the workflow; *Required on `main`* says whether the job is in the list
 of [section 4](#4-required-checks-on-main); *Status* is **Met** (the control
@@ -142,7 +146,7 @@ push to `main`, weekly, on a branch protection change) and Dependabot.
 
 ## 5. Open gaps
 
-| Gap | State on 2026-11-26 | Record |
+| Gap | State on 2026-11-26 (G2: updated 2026-11-28) | Record |
 |---|---|---|
 | Bounded downloads | **Closed.** Every response is read in chunks and cut at 5 MiB (XML) or 10 MiB (JSON); merged in pull request [#83](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/83) (G1, SR-3, control C3) | [risk-assessment.md](risk-assessment.md#gaps-with-due-dates), [security-requirements.md](security-requirements.md) |
 | Back-off and concurrency limit for the weather and METAR coordinators | **Closed on 2026-11-28.** G2, SR-8, risk R4: [backoff.py](../../custom_components/arpav_meteo_idro/backoff.py), pull request [#95](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/95) (merge `f3d29e7`). Scope: the cap of 3 concurrent requests covers the periodic weather and METAR polling; the daily brightness archive and the aerodrome search of the config flow (a user action) are outside it by choice; residual risk low | [risk-assessment.md](risk-assessment.md#gaps-with-due-dates), [security-requirements.md](security-requirements.md) |
