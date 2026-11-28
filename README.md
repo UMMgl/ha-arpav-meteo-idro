@@ -16,7 +16,7 @@ This integration adds support for retrieving the Forecast data from the
 and current conditions from
 [Arpav meteogram endpoint](https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella).
 
-For this integration you must choose an Arpav forecast zone for forecast data and a weather station for current conditions.
+For this integration you must choose an Arpav forecast zone for forecast data and a weather station for current conditions. In the setup the weather stations are listed nearest to the Home Assistant home location first, each with its distance (for example "Legnaro (Padova) – 8 km"), and the province is shown once; nothing is preselected. Without a home location they are listed alphabetically. The location is only used to sort the list: it is not logged or stored.
 
 #### This integration will set up the following platforms.
 
