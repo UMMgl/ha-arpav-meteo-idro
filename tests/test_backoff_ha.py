@@ -23,7 +23,7 @@ from custom_components.arpav_meteo_idro import backoff, const, metar  # noqa: E4
 from custom_components.arpav_meteo_idro import brightness_statistics as bs  # noqa: E402
 from custom_components.arpav_meteo_idro import coordinator as coord  # noqa: E402
 
-from .helpers import FakeSession  # noqa: E402
+from .helpers import FakeSession, load_json  # noqa: E402
 from .test_weather_entry import _entity_id, _routes, _setup  # noqa: E402
 
 STATION_ROUTE = "meteo_meteogrammi_tabella"
@@ -274,7 +274,8 @@ async def test_requests_in_flight_are_capped_across_entries(enable_custom_integr
     """Weather and METAR requests of many entries share the same few slots."""
     entry = await _setup(hass, api, {const.CONF_OBSERVATIONS: {const.CONF_METAR_STATION: "LIPZ"}})
     coordinator = entry.runtime_data.coordinator
-    tracking = _TrackingSession(_routes())
+    # stationinfo first: the first route contained in the URL wins
+    tracking = _TrackingSession({"stationinfo": load_json("metar_stationinfo.json"), **_routes()})
     p1, p2, p3 = _patch_session(tracking)
     with p1, p2, p3:
         now = dt_util.utcnow()
@@ -282,10 +283,14 @@ async def test_requests_in_flight_are_capped_across_entries(enable_custom_integr
             *(coordinator.fetch_air_quality_data("1", "PM10") for _ in range(6)),
             *(coordinator._async_fetch_metar(now) for _ in range(6)),
             *(coord._fetch_forecast_data(hass, 13) for _ in range(6)),
+            # the brightness archive and the options-flow METAR discovery share the cap
+            *(bs._fetch(hass, tracking, "https://x/meteo_brillanza_tabella?codseqst=902") for _ in range(4)),
+            *(metar._async_reporting_icaos(hass, ["LIPZ"]) for _ in range(4)),
+            *(metar.async_fetch_stations(hass, 45.4, 11.9, lambda s: 0) for _ in range(4)),
         )
     assert backoff.request_slot(hass) is backoff.request_slot(hass)
     assert tracking.peak == backoff.MAX_CONCURRENT_REQUESTS
     assert tracking.in_flight == 0
-    assert len(tracking.requests) == 18
+    assert len(tracking.requests) == 30
 
     assert await hass.config_entries.async_unload(entry.entry_id)

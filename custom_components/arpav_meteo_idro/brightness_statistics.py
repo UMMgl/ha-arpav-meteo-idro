@@ -27,6 +27,7 @@ from homeassistant.components.recorder.statistics import async_add_external_stat
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import slugify
 
+from .backoff import request_slot
 from .const import API_BASE, DOMAIN
 from .coordinator import sort_locations_by_distance
 from .http_limits import read_json_limited
@@ -64,7 +65,7 @@ async def async_archive_brightness(hass, latitude, longitude, stations=DEFAULT_S
     imported = 0
     archived = 0
     session = async_get_clientsession(hass)
-    network = await _fetch(session, f"{API_BASE}/meteo_meteogrammi?rete=MGRAMMIBRI&coordcd=20067&orario=0")
+    network = await _fetch(hass, session, f"{API_BASE}/meteo_meteogrammi?rete=MGRAMMIBRI&coordcd=20067&orario=0")
     nearest = sort_locations_by_distance(network.get("data", []), latitude, longitude)
 
     for station in nearest[:MAX_STATIONS_TRIED]:
@@ -75,7 +76,7 @@ async def async_archive_brightness(hass, latitude, longitude, stations=DEFAULT_S
         if codseqst is None:
             continue
 
-        readings = await _fetch(session, f"{API_BASE}/meteo_brillanza_tabella?codseqst={codseqst}")
+        readings = await _fetch(hass, session, f"{API_BASE}/meteo_brillanza_tabella?codseqst={codseqst}")
         hourly = _hourly_statistics(readings.get("data", []))
         if not hourly:
             _LOGGER.debug("No usable brightness reading from station %s", codseqst)
@@ -88,10 +89,10 @@ async def async_archive_brightness(hass, latitude, longitude, stations=DEFAULT_S
     return imported
 
 
-async def _fetch(session, url):
+async def _fetch(hass, session, url):
     """Return the JSON payload of an endpoint."""
 
-    async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+    async with request_slot(hass), session.get(url, timeout=REQUEST_TIMEOUT) as response:
         response.raise_for_status()
         return await read_json_limited(response)
 

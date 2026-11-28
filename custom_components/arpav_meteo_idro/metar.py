@@ -22,6 +22,7 @@ from math import exp
 import aiohttp
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .backoff import request_slot
 from .const import CARDINAL_DIRECTIONS
 from .http_limits import read_json_limited
 
@@ -137,7 +138,7 @@ async def async_fetch_stations(hass, latitude, longitude, distance_of):
     url = f"{API_BASE}/stationinfo?bbox={bbox}&format=json"
 
     session = async_get_clientsession(hass)
-    async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+    async with request_slot(hass), session.get(url, timeout=REQUEST_TIMEOUT) as response:
         response.raise_for_status()
         data = await read_json_limited(response)
 
@@ -178,7 +179,7 @@ async def _async_reporting_icaos(hass, icaos):
 
     try:
         session = async_get_clientsession(hass)
-        async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with request_slot(hass), session.get(url, timeout=REQUEST_TIMEOUT) as response:
             response.raise_for_status()
             data = await read_json_limited(response)
     except (aiohttp.ClientError, TimeoutError) as err:
