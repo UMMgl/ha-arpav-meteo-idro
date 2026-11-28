@@ -3,7 +3,6 @@
 """Tests of the METAR client and decoder, on recorded AWC payloads (no network)."""
 
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -16,9 +15,6 @@ import aiohttp  # noqa: E402
 from custom_components.arpav_meteo_idro import http_limits, metar  # noqa: E402
 
 from .helpers import FakeSession, load_json  # noqa: E402
-
-# only hass.data is used: it holds the shared request semaphore
-HASS = SimpleNamespace(data={})
 
 
 def _patch_session(routes):
@@ -35,7 +31,7 @@ async def test_fetch_stations_keeps_metar_sites_nearest_reporting_first():
     reports = [r for r in load_json("metar_reports.json") if r["icaoId"] == "LIPZ"]
     _, patcher = _patch_session({"stationinfo": load_json("metar_stationinfo.json"), "/metar": reports})
     with patcher:
-        stations = await metar.async_fetch_stations(HASS, 45.4, 11.9, _distance)
+        stations = await metar.async_fetch_stations(None, 45.4, 11.9, _distance)
 
     assert [s.icao for s in stations] == ["LIPZ", "LIPU", "LIPT"]
     assert stations[0].reporting
@@ -51,7 +47,7 @@ async def test_reporting_check_failure_assumes_all_reporting():
     _, patcher = _patch_session({"stationinfo": load_json("metar_stationinfo.json"),
                                  "/metar": aiohttp.ClientError("boom")})
     with patcher:
-        stations = await metar.async_fetch_stations(HASS, 45.4, 11.9, _distance)
+        stations = await metar.async_fetch_stations(None, 45.4, 11.9, _distance)
     assert stations
     assert all(s.reporting for s in stations)
 
@@ -60,7 +56,7 @@ async def test_reporting_icaos_empty_list_does_no_request():
     """No aerodromes, no request."""
     session, patcher = _patch_session({})
     with patcher:
-        assert await metar._async_reporting_icaos(HASS, []) == set()
+        assert await metar._async_reporting_icaos(None, []) == set()
     assert session.requests == []
 
 
@@ -68,7 +64,7 @@ async def test_fetch_observation_decodes_report():
     """A report becomes values converted to the units of Home Assistant."""
     _, patcher = _patch_session({"/metar": load_json("metar_reports.json")[:1]})
     with patcher:
-        observation = await metar.async_fetch_observation(HASS, "LIPZ")
+        observation = await metar.async_fetch_observation(None, "LIPZ")
 
     assert observation.icao == "LIPZ"
     assert observation.name == "METAR LIPZ"
@@ -87,7 +83,7 @@ async def test_fetch_observation_variable_wind_has_no_bearing():
     """VRB wind direction is not a number: no bearing."""
     _, patcher = _patch_session({"/metar": load_json("metar_reports.json")[1:]})
     with patcher:
-        observation = await metar.async_fetch_observation(HASS, "LIPU")
+        observation = await metar.async_fetch_observation(None, "LIPU")
     assert "wind_bearing" not in observation.values
     assert observation.values["wind_speed"] == pytest.approx(5.56)
 
@@ -97,7 +93,7 @@ async def test_fetch_observation_failures_return_none(payload):
     """An optional source never raises: no data, no problem."""
     _, patcher = _patch_session({"/metar": payload})
     with patcher:
-        assert await metar.async_fetch_observation(HASS, "LIPZ") is None
+        assert await metar.async_fetch_observation(None, "LIPZ") is None
 
 
 def test_is_current():
@@ -186,24 +182,24 @@ async def test_oversized_metar_responses_are_unusable_answers(monkeypatch):
     # the report of an aerodrome is optional: no observation, no exception
     _, patcher = _patch_session(routes)
     with patcher:
-        assert await metar.async_fetch_observation(HASS, "LIPZ") is None
+        assert await metar.async_fetch_observation(None, "LIPZ") is None
 
     # the "which aerodromes are reporting" lookup falls back to "all of them"
     _, patcher = _patch_session(routes)
     with patcher:
-        assert await metar._async_reporting_icaos(HASS, ["LIPZ", "LIPU"]) == {"LIPZ", "LIPU"}
+        assert await metar._async_reporting_icaos(None, ["LIPZ", "LIPU"]) == {"LIPZ", "LIPU"}
 
     # the list of aerodromes is needed by the config flow: the error reaches it
     _, patcher = _patch_session(routes)
     with patcher, pytest.raises(http_limits.ResponseTooLargeError):
-        await metar.async_fetch_stations(HASS, 45.4, 11.9, _distance)
+        await metar.async_fetch_stations(None, 45.4, 11.9, _distance)
 
 
 async def test_fetch_stations_bbox_has_at_most_four_decimals():
     """The service answers 400 to a bbox with long coordinates (real ARPAV ones have 8 decimals)."""
     session, patcher = _patch_session({"stationinfo": load_json("metar_stationinfo.json"), "/metar": []})
     with patcher:
-        await metar.async_fetch_stations(HASS, 45.15926189, 11.95775646, _distance)
+        await metar.async_fetch_stations(None, 45.15926189, 11.95775646, _distance)
 
     url = next(u for u in session.requests if "stationinfo" in u)
     bbox = url.split("bbox=")[1].split("&")[0]

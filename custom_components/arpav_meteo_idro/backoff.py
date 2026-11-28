@@ -26,7 +26,11 @@ _SEMAPHORE_KEY = "arpav_meteo_idro_request_slots"
 
 
 def request_slot(hass: HomeAssistant) -> asyncio.Semaphore:
-    """Return the semaphore shared by every weather and METAR request of this hass."""
+    """Return the semaphore shared by every weather and METAR request of this hass.
+
+    The cap covers the periodic weather/METAR polling, not the daily brightness
+    archive nor the aerodrome lookup of the config flow.
+    """
     return hass.data.setdefault(_SEMAPHORE_KEY, asyncio.Semaphore(MAX_CONCURRENT_REQUESTS))
 
 
