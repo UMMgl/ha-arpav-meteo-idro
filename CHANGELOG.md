@@ -4,6 +4,7 @@
 
 ### :lock: Security
 - **hydro**: the hydrometric documents are no longer fetched through blind redirects: `allow_redirects=False`, at most 5 hops followed by hand, and every hop must keep scheme https, no userinfo and the same host and port as the ARPAV base URL; a redirect anywhere else is handled like any other failed request (the last valid reading is kept; the setup and options flows report the service as unreachable). The size limit of #83 still applies to the final response. Closes the Aikido finding CodeAudit#1225290233 (#82)
+- **supply chain**: the test lock now installs Pillow 13.0.0 instead of 12.3.0, which had 43 known advisories (test tooling only, never shipped): `requirements_test.overrides` replaces the pin that Home Assistant 2026.10.4 imposes through `pytest-homeassistant-custom-component`, the lock stays complete and hash-pinned, and CI installs and audits it without re-resolving. The Pillow waivers (`osv-scanner.toml`, `.github/pip-audit-ignore-test.txt`) are removed, so there are no accepted findings left (#88)
 
 ### :bug: Bug Fixes
 - **weather**: a weather station that answers without any usable observation (empty answer, no rows, or only rows with no supported value) now fails the update with a clear, translated message (`no_station_data`: "The ARPAV station {station} returned no observations.") and its entities become unavailable until data return, instead of an internal `UnboundLocalError` at every update; the forecast is unavailable too while the station is silent, as before
