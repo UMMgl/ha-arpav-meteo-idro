@@ -9,6 +9,9 @@
 ### :memo: Documentation
 - **README**: the threshold-notification example now confirms the band for a number of minutes, ignores `stale`/`missing` data and readings older than 90 minutes (age computed from `source_observed_at`), and sends a "back below" message; new note on showing the moon phase next to the river levels; the Data updates section no longer claims that polling costs no database space: the Status sensor is written at every poll (288 states a day per station), the Water level sensor only on a new sample, with a test that counts the events
 
+### :lock: Security
+- **supply chain**: the test lock now installs Pillow 13.0.0 instead of 12.3.0, which had 43 known advisories (test tooling only, never shipped): `requirements_test.overrides` replaces the pin that Home Assistant 2026.10.4 imposes through `pytest-homeassistant-custom-component`, the lock stays complete and hash-pinned, and CI installs and audits it without re-resolving. The Pillow waivers (`osv-scanner.toml`, `.github/pip-audit-ignore-test.txt`) are removed, so there are no accepted findings left (#88)
+
 ## [0.16.1] - 2026-11-28
 ### :gem: Quality
 - **typing**: `mypy --strict` passes on the modules that do not import Home Assistant (`const.py`, `hydro.py`, `hydro_topology.py`, `provenance.py`, `thresholds.py`), phase A of the Platinum rule `strict-typing` (#7); no behaviour change (#73)

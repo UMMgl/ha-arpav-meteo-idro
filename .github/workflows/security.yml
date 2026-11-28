@@ -65,8 +65,9 @@ jobs:
             echo "::group::pip-audit $file"
             args=()
             if [ "$file" = requirements_test.txt ]; then
-              # accepted findings, justified in SECURITY.md
-              while read -r id; do args+=(--ignore-vuln "$id"); done < <(grep -v '^#' .github/pip-audit-ignore-test.txt)
+              # the test lock is complete and carries overrides (requirements_test.overrides)
+              # that pip's resolver would reject: audit the pinned versions as they are
+              args+=(--no-deps --disable-pip)
             fi
             python3 -m pip_audit -r "$file" --progress-spinner off "${args[@]}" || status=1
             echo "::endgroup::"

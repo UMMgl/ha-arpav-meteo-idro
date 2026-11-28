@@ -125,22 +125,18 @@ the build, why it cannot be exploited here or what compensates for it, and an
 expiry date (at most one quarter); it is removed or renewed with a new reason at
 the quarterly review.
 
-Accepted findings:
-
-* `requirements_test.txt` (test tooling, never shipped): 43 advisories in
-  Pillow 12.3.0 (GitHub advisories and PYSEC identifiers, 42 CVEs in pip-audit
-  terms), fixed in Pillow 13.0.0. The file resolves to
-  `pytest-homeassistant-custom-component` 0.13.375, the latest release of the
-  plugin, which pins `homeassistant==2026.10.4`, which pins `Pillow==12.3.0`;
-  overriding that pin would loosen the lock, so it is not done. The integration
-  does not use Pillow (it declares only `defusedxml`) and tests do not process
-  untrusted images. The identifiers are in `.github/pip-audit-ignore-test.txt`
-  (applied to that file only) and in `osv-scanner.toml`, which OpenSSF Scorecard
-  honours; every entry there expires on 2027-02-28 and both lists go away when
-  the pytest plugin moves to Home Assistant 2026.11.
+Accepted findings: none.
 
 Fixed by upgrading: `requirements_ha.txt` homeassistant 2026.10.2 to 2026.11.1
-(Pillow 13.0.0 and uv 0.13.6; 43 advisories).
+(Pillow 13.0.0 and uv 0.13.6; 43 advisories). `requirements_test.txt` Pillow
+12.3.0 to 13.0.0 (the same 43 advisories): `pytest-homeassistant-custom-component`
+0.13.375 pins `homeassistant==2026.10.4`, which pins `Pillow==12.3.0`, so the
+test lock is compiled with the overrides in `requirements_test.overrides`
+(`uv pip compile --override`). The lock stays complete and hash-pinned; CI
+installs it with `--no-deps` and pip-audit reads it with `--no-deps
+--disable-pip`, because pip's resolver would reject an override as a conflict.
+An override is removed when the pytest plugin pins a Home Assistant release that
+ships it.
 
 ## Verifying a release
 
