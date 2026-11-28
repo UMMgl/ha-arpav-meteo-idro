@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/UMMgl/ha-arpav-meteo-idro/main/docs/images/bacchiglione_dashboard.png" alt="Example dashboard for the Bacchiglione river: table of the stations with level, alert status, age and trend, and 24-hour level charts from upstream to downstream on a scale normalized to the alert thresholds G1-G3" width="900">
+  <img src="https://raw.githubusercontent.com/UMMgl/ha-arpav-meteo-idro/main/docs/images/bacchiglione_dashboard.png" alt="Example dashboard for the Bacchiglione river: table of the stations with level, alert status, trend and time of the reading, and level charts of each station from upstream to downstream, with the alert thresholds G1-G3 (Italian entity names)" width="900">
   <br><em>The Bacchiglione example dashboard, ready to paste from <a href="#example-dashboards"><code>examples/</code></a>.</em>
 </p>
 
