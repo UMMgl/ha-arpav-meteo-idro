@@ -19,7 +19,7 @@
             },
             "station": {
                 "title": "Seleziona Stazione Meteo",
-                "description": "Scegli una stazione meteo per le condizioni meteo attuali.",
+                "description": "Scegli una stazione meteo per le condizioni meteo attuali. Le stazioni sono elencate partendo dalla più vicina alla posizione di casa di Home Assistant, con la distanza; senza posizione di casa sono in ordine alfabetico. La posizione serve solo a ordinare l'elenco.",
                 "data": {
                     "station_id": "Stazione Meteo"
                 }
