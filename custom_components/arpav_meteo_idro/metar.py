@@ -189,8 +189,12 @@ async def _async_reporting_icaos(hass, icaos):
     return {report.get("icaoId") for report in data}
 
 
-async def async_fetch_observation(hass, icao):
-    """Return the latest METAR observation of an aerodrome, or None."""
+async def async_fetch_observation(hass, icao, *, raise_errors=False):
+    """Return the latest METAR observation of an aerodrome, or None.
+
+    Network errors give None, unless ``raise_errors`` is set: the coordinator
+    uses it to tell a failing endpoint (to back off) from an empty answer.
+    """
 
     url = f"{API_BASE}/metar?ids={icao}&format=json"
 
@@ -200,6 +204,8 @@ async def async_fetch_observation(hass, icao):
             response.raise_for_status()
             data = await read_json_limited(response)
     except (aiohttp.ClientError, TimeoutError) as err:
+        if raise_errors:
+            raise
         # an optional data source must never take the whole update down
         _LOGGER.warning("Unable to fetch the METAR report of %s: %s", icao, err)
         return None
