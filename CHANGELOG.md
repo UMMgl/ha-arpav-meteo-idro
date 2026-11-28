@@ -2,6 +2,9 @@
 ### :rocket: Features and enhancements
 - **hydro**: in the hydrometric setup the rivers nearest to your Home Assistant home location are listed first, each with the distance of its nearest station, and the stations of the river show their distance as well; nothing is preselected and the order inside a river is unchanged. Without a home location the list stays alphabetical. The location is used only to sort the list, never logged or stored (#89)
 
+### :lock: Security
+- **hydro**: the hydrometric documents are no longer fetched through blind redirects: `allow_redirects=False`, at most 5 hops followed by hand, and every hop must keep scheme https, no userinfo and the same host and port as the ARPAV base URL; a redirect anywhere else is handled like any other failed request (the last valid reading is kept; the setup and options flows report the service as unreachable). The size limit of #83 still applies to the final response. Closes the Aikido finding CodeAudit#1225290233 (#82)
+
 ### :bug: Bug Fixes
 - **weather**: a weather station that answers without any usable observation (empty answer, no rows, or only rows with no supported value) now fails the update with a clear, translated message (`no_station_data`: "The ARPAV station {station} returned no observations.") and its entities become unavailable until data return, instead of an internal `UnboundLocalError` at every update; the forecast is unavailable too while the station is silent, as before
 - **weather**: the weather update no longer logs a warning ("Fetching data") on every update, i.e. every 5 minutes for each location; the message is now logged at debug level, so the warnings that matter stand out in the log
