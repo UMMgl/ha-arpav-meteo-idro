@@ -36,6 +36,10 @@ _LOGGER = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 
+# Built once when the module is imported (the import runs in an executor thread,
+# so the tz database file is never read in the event loop) and reused at every update.
+ROME_TZ = zoneinfo.ZoneInfo("Europe/Rome")
+
 # how many brightness stations to try, ordered by distance
 BRIGHTNESS_MAX_STATIONS = 5
 # readings older than this no longer describe the current sky
@@ -325,7 +329,7 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
 
             # cumulative today (from midnight)
             # Europe/Rome midnight
-            midnight = datetime.now().astimezone(zoneinfo.ZoneInfo("Europe/Rome"))
+            midnight = datetime.now().astimezone(ROME_TZ)
             midnight = midnight.replace(hour=0, minute=0, second=0, microsecond=0)
 
             precipitation_cumulative_today = _cumulate_since(precipitation_data, midnight)
