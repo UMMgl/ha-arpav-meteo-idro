@@ -85,7 +85,7 @@ async def test_station_submit_creates_the_entry_with_the_integer_id(enable_custo
         "comune_id": "c1",
         "comune_name": "Padova (Padova)",
         "zone_id": 1,
-        "zone_name": "Zona 1",
+        "zone_name": "Pianura centrale",
         "station_id": 300000069,
         "station_name": "Valdagno (Vicenza)",
         "station_latitude": 45.64,
