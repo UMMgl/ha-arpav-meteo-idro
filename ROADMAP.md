@@ -40,6 +40,35 @@ Minimum release tier: **Silver**.
   ([#28](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/28),
   [#18](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/18), PR [#58](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/58)).
 
+## 0.16.2 – Hydro discharge, nearer-first setup lists, weather resilience (released 2026-11-29)
+
+Minimum release tier: **Silver**.
+
+- [x] **Flow sensor** (m³/s) for the hydrometric stations that publish a discharge
+  ([#76](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/76), [#103](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/103)).
+- [x] **Nearest-first setup lists:** hydrometric rivers and stations ([#93](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/93)) and
+  weather stations, province shown once ([#97](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/97)), ordered by distance from the
+  Home Assistant home location.
+- [x] **Safer HTTP handling:** no blind redirects when fetching ARPAV documents
+  ([#94](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/94)); back-off with jitter and a concurrency limit for weather and METAR
+  requests, requirement SR-8 / gap G2 ([#95](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/95)); Pillow 13.0.0 in the test lock,
+  no accepted findings left ([#88](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/88)).
+- [x] **Weather fixes:** a station without observations is reported instead of
+  failing with an internal error ([#92](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/92)); no warning at every update ([#90](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/90));
+  METAR aerodrome search works again ([#96](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/96)); the Europe/Rome time zone is
+  created once ([#101](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/101)).
+- [x] **README:** robust threshold notification example, moon phase note and database
+  write rate ([#91](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/91)).
+
+## 0.16.3 – Release gate proof, documentation (indicative, December 2026)
+
+Minimum release tier: **Silver**.
+
+- [ ] **Release gate dry-run job** that proves the gate without publishing, gap G6
+  ([#99](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/99)).
+- [ ] **Record G2 / SR-8 as implemented** in the security documentation ([#100](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/100)).
+- [ ] **README pitch**, dashboard screenshot and quick start ([#98](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/98)).
+
 ## 0.16.x – Consolidation (December 2026 – January 2027)
 
 - [x] **Strict typing, phase A:** the modules that do not import Home Assistant

@@ -1,4 +1,6 @@
 ## [Unreleased]
+### :wrench: Chores
+- **release**: record 0.16.2 (Silver) in `[tool.arpav_meteo_idro.released]`; roadmap and release evidence updated for 0.16.2, and #98, #99 and #100 moved to 0.16.3
 
 ## [0.16.2] - 2026-11-29
 ### :rocket: Features and enhancements
