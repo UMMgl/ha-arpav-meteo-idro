@@ -164,7 +164,7 @@ def station_options(id_to_name, stations, home_latitude, home_longitude):
         rows.sort(key=lambda row: (row[2] is None, row[2] or 0.0, row[3]))
     return [
         selector.SelectOptionDict(
-            value=station_id, label=label if km is None else f"{label} – {km:.0f} km")
+            value=str(station_id), label=label if km is None else f"{label} – {km:.0f} km")
         for station_id, label, km, _ in rows
     ]
 
@@ -294,9 +294,11 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
         """Handle the station selection step."""
         if user_input is not None:
             # Save the selected station
-            self.selected_station_id = user_input["station_id"]
+            # the selector submits a string, the ARPAV ``codseqst`` keys are integers:
+            # recover the original key so the entry stores it exactly as before
+            key_by_text = {str(key): key for key in self.station_id_to_name}
+            self.selected_station_id = key_by_text[user_input["station_id"]]
             self.selected_station_name = self.station_id_to_name[self.selected_station_id]
-            self.station_id_to_name[self.selected_station_id]
 
             # the same weather station must not be configured twice for the same zone
             await self.async_set_unique_id(f"{self.selected_zone_id}_{self.selected_station_id}")
