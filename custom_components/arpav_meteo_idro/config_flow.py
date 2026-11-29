@@ -50,7 +50,7 @@ from .const import (
     ENTRY_TYPE_HYDRO,
     ENTRY_TYPE_WEATHER,
 )
-from . import metar
+from . import hydro, metar
 from .hydro_config_flow import HydroConfigFlowMixin, HydroOptionsFlowHandler
 from .coordinator import haversine
 from .http_limits import read_json_limited
@@ -112,6 +112,62 @@ async def fetch_stations(hass):
         stations = {item["codseqst"]: item for item in sorted_stations}
 
         return id_to_name, stations
+
+def _station_label(station_id, id_to_name, stations):
+    """Return the name shown for a station: the province is added once, never repeated.
+
+    ARPAV sometimes already writes the province in the station name
+    ("Concadirame (Rovigo)"): in that case the name is shown as it is. Only the
+    label changes; the stored station name is still ``id_to_name[station_id]``.
+    """
+    station = stations.get(station_id) or {}
+    name = station.get("nome_stazione")
+    province = station.get("provincia")
+    if not name or not province:
+        return id_to_name[station_id]
+    province = province.title()
+    if f"({province})".casefold() in name.casefold():
+        return name
+    return f"{name} ({province})"
+
+
+def _station_km(station, home_latitude, home_longitude):
+    """Return the distance in km from home to a station, or None when unknown."""
+    try:
+        latitude = float(station.get("latitudine"))
+        longitude = float(station.get("longitudine"))
+    except (TypeError, ValueError):
+        return None
+    if not hydro.has_home_position(latitude, longitude):
+        return None
+    return hydro.haversine(home_latitude, home_longitude, latitude, longitude)
+
+
+def station_options(id_to_name, stations, home_latitude, home_longitude):
+    """Return the weather station choices, nearest to home first, with the distance.
+
+    Without a usable home position the list keeps the alphabetical order of
+    ``id_to_name`` and shows no distance; stations without coordinates come last.
+    Ties keep the alphabetical order. The home position and the distances are only
+    used here: never logged, never stored.
+    """
+    has_home = hydro.has_home_position(home_latitude, home_longitude)
+    rows = []
+    for position, station_id in enumerate(id_to_name):
+        label = _station_label(station_id, id_to_name, stations)
+        km = (
+            _station_km(stations.get(station_id) or {}, home_latitude, home_longitude)
+            if has_home else None
+        )
+        rows.append((station_id, label, km, position))
+    if has_home:
+        rows.sort(key=lambda row: (row[2] is None, row[2] or 0.0, row[3]))
+    return [
+        selector.SelectOptionDict(
+            value=station_id, label=label if km is None else f"{label} – {km:.0f} km")
+        for station_id, label, km, _ in rows
+    ]
+
 
 async def fetch_stations_air(hass, cod_parametro):
     """Fetch the list of Ozone stations and their codes."""
@@ -264,9 +320,20 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
         # Fetch all stations
         self.station_id_to_name, self.stations = await fetch_stations(self.hass)
 
+        # nearest to home first, the distance in the label, nothing preselected
         schema = vol.Schema(
             {
-                vol.Required("station_id"): vol.In(self.station_id_to_name),
+                vol.Required("station_id"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=station_options(
+                            self.station_id_to_name,
+                            self.stations,
+                            self.hass.config.latitude,
+                            self.hass.config.longitude,
+                        ),
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
             }
         )
 
