@@ -19,7 +19,7 @@
             },
             "station": {
                 "title": "Select Weather Station",
-                "description": "Choose a weather station for current conditions.",
+                "description": "Choose a weather station for current conditions. The stations are listed nearest to your Home Assistant home location first, with the distance; without a home location they are listed alphabetically. The location is only used to sort the list.",
                 "data": {
                     "station_id": "Weather Station"
                 }
@@ -218,6 +218,9 @@
             },
             "hydro_observed_at": {
                 "name": "Observed at"
+            },
+            "hydro_flow": {
+                "name": "Flow"
             },
             "hydro_level_change": {
                 "name": "Level change"

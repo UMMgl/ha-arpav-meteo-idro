@@ -133,7 +133,8 @@ async def async_fetch_stations(hass, latitude, longitude, distance_of):
     """
 
     span = SEARCH_RANGE_DEGREES
-    bbox = f"{latitude - span},{longitude - span},{latitude + span},{longitude + span}"
+    # aviationweather.gov answers 400 to a bbox with more than 4 decimals
+    bbox = f"{latitude - span:.4f},{longitude - span:.4f},{latitude + span:.4f},{longitude + span:.4f}"
     url = f"{API_BASE}/stationinfo?bbox={bbox}&format=json"
 
     session = async_get_clientsession(hass)
@@ -189,8 +190,12 @@ async def _async_reporting_icaos(hass, icaos):
     return {report.get("icaoId") for report in data}
 
 
-async def async_fetch_observation(hass, icao):
-    """Return the latest METAR observation of an aerodrome, or None."""
+async def async_fetch_observation(hass, icao, *, raise_errors=False):
+    """Return the latest METAR observation of an aerodrome, or None.
+
+    Network errors give None, unless ``raise_errors`` is set: the coordinator
+    uses it to tell a failing endpoint (to back off) from an empty answer.
+    """
 
     url = f"{API_BASE}/metar?ids={icao}&format=json"
 
@@ -200,6 +205,8 @@ async def async_fetch_observation(hass, icao):
             response.raise_for_status()
             data = await read_json_limited(response)
     except (aiohttp.ClientError, TimeoutError) as err:
+        if raise_errors:
+            raise
         # an optional data source must never take the whole update down
         _LOGGER.warning("Unable to fetch the METAR report of %s: %s", icao, err)
         return None

@@ -33,13 +33,14 @@
 - **Water level of every ARPAV gauge** on a river, refreshed every 5 minutes, one device per station.
 - **Alert status against the official thresholds** GUARDIA 1/2/3 (`below_g1` … `above_g3`), plus `stale` and `missing` when the data are old or absent, so automations never act on a dead reading.
 - **Trend** (`rising` / `steady` / `falling`) and the level change behind it.
+- **Flow** (m³/s) for the stations where ARPAV publishes it.
 - **Stations in river order**, from upstream to downstream, for 89 stations on 23 ARPAV water bodies, with the source of each reach; the rivers nearest to your home come first in the setup.
 - **History without gaps**: the hourly mean/min/max that ARPAV still publishes are written into the long-term statistics, so outages of Home Assistant are filled in.
 - **Ready-made dashboards, map and river schematic** for the Bacchiglione, and a generator for your own river.
 
 **Weather**
 
-- **Current conditions** from the ARPAV weather station you choose (temperature, humidity, wind, rain, radiation, pressure and more, depending on the station).
+- **Current conditions** from the ARPAV weather station you choose, nearest to your home first in the setup (temperature, humidity, wind, rain, radiation, pressure and more, depending on the station).
 - **Sky condition computed day and night** from solar radiation, METAR or the forecast, since ARPAV stations do not report it.
 - **Twice-daily forecasts** for your ARPAV forecast zone, air quality (PM10, PM2.5, ozone) and an optional METAR aerodrome to complete what the station lacks.
 
@@ -68,14 +69,14 @@ This integration adds support for retrieving the Forecast data from the
 and current conditions from
 [Arpav meteogram endpoint](https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella).
 
-For this integration you must choose an Arpav forecast zone for forecast data and a weather station for current conditions.
+For this integration you must choose an Arpav forecast zone for forecast data and a weather station for current conditions. In the setup the weather stations are listed nearest to the Home Assistant home location first, each with its distance (for example "Legnaro (Padova) – 8 km"), and the province is shown once; nothing is preselected. Without a home location they are listed alphabetically. The location is only used to sort the list: it is not logged or stored.
 
 #### This integration will set up the following platforms.
 
 Platform | Description
 -- | --
 `weather` | A Home Assistant `weather` entity, with current data and twice-daily forecast data (weather locations).
-`sensor` | Home Assistant `sensor` entities, with all available sensor data from the API (weather locations); water level, observation time, status, trend and level change of each station (hydrometric stations, see [below](#hydrometric-stations-river-water-levels)).
+`sensor` | Home Assistant `sensor` entities, with all available sensor data from the API (weather locations); water level, observation time, status, trend, level change and, where ARPAV publishes it, discharge of each station (hydrometric stations, see [below](#hydrometric-stations-river-water-levels)).
 
 
 ## Installation in detail
@@ -293,6 +294,7 @@ Each station is a device with these sensors:
 | Status | `below_g1`, `g1_g2`, `g2_g3`, `above_g3` against the alert thresholds (GUARDIA1/2/3) published for the series; `no_thresholds` when ARPAV publishes none; `stale` when the reading is older than the staleness limit; `missing` when there is no valid reading |
 | Trend | `rising`, `steady`, `falling`: least squares change over the last 4 valid readings, rising or falling from the threshold (default 5 cm) |
 | Level change | That change, in m. Disabled by default on new installations (also available as `level_change_m` on the Status sensor) |
+| Flow | Last valid discharge, in m³/s, from the `PORTATA` series of the station file. Created only for the stations that publish one, also after setup when a series appears (49 of the 115 in the 25 November 2026 registry, 12 of them only with `>>`); unavailable while the series holds no valid reading. Its `sensor_id` and `source_observed_at` are those of the discharge series |
 
 The Status sensor also exposes `guardia1_m`/`guardia2_m`/`guardia3_m` (null when
 not published, never 0), `quality`, `age_minutes`, `last_sample_valid`,
