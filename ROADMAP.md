@@ -88,7 +88,7 @@ Minimum release tier: **Silver**. Milestone
 - [ ] **Follow-ups of the review of #99:** the test requires the
   `workflow_dispatch` trigger ([#113](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/113)); the `gate-proof` comment names the dropped
   `changelog` clause, a workflow change ([#114](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/114)); security documentation
-  line links and G6 method ([#111](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/111)), then what is left ([#115](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/115)).
+  line links and G6 method ([#111](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/111), merged), then what is left ([#115](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/115)).
 - [ ] **Negative proof of the release gate** (gap G6), run by the maintainer on a
   throw-away branch, and recorded ([#116](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/116)).
 - [ ] **Gap G3:** note on the JavaScript of the example dashboards and on the
