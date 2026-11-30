@@ -48,7 +48,7 @@
 
 - Home Assistant **quality scale Silver**, 250+ tests against real Home Assistant in CI, minimum coverage enforced.
 - Security checks on every change (CodeQL, bandit, pip-audit, gitleaks, zizmor), signed provenance and SBOM on every release, [OpenSSF Best Practices](https://www.bestpractices.dev/projects/16742) badge.
-- Bounded downloads for every request, redirects of the hydrometric documents limited to ARPAV, hardened XML parsing. See [SECURITY.md](SECURITY.md).
+- Bounded downloads and redirects for every request: at most 5 redirects, each kept on the host of its source (ARPAV or aviationweather.gov), hardened XML parsing. See [SECURITY.md](SECURITY.md).
 - English and Italian, following the language of Home Assistant.
 
 ## Quick start
