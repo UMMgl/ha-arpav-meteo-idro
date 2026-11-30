@@ -170,6 +170,27 @@ async def test_setup_exposes_weather_and_sensors(enable_custom_integrations, has
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_rome_time_zone_is_created_once_and_reused(enable_custom_integrations, hass, api):
+    """No update builds a new ZoneInfo: the module-level object is reused."""
+    entry = await _setup(hass, api)
+    coordinator = entry.runtime_data.coordinator
+    created = []
+    real = coord.zoneinfo.ZoneInfo
+
+    def counting(key, *args, **kwargs):
+        created.append(key)
+        return real(key, *args, **kwargs)
+
+    with patch.object(coord.zoneinfo, "ZoneInfo", counting):
+        await coordinator.async_refresh()
+        await coordinator.async_refresh()
+    assert coordinator.last_update_success is True
+    assert "Europe/Rome" not in created
+    assert coord.ROME_TZ is real("Europe/Rome")
+    assert str(coord.ROME_TZ) == "Europe/Rome"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_weather_forecasts(enable_custom_integrations, hass, api):
     """Daily forecasts merge the half-days, twice daily ones are passed through."""
     entry = await _setup(hass, api)

@@ -1,15 +1,68 @@
-# ARPAV Meteo e Idro – ARPAV weather and hydrometric stations for Home Assistant
-Home Assistant unofficial integration for ARPAV (Veneto) weather (current conditions and forecast bulletins) and hydrometric stations (river water levels, alert thresholds, trend and history).
+<p align="center">
+  <img src="https://raw.githubusercontent.com/UMMgl/ha-arpav-meteo-idro/main/custom_components/arpav_meteo_idro/brand/icon.png" alt="" width="80">
+</p>
+
+<h1 align="center">ARPAV Meteo e Idro</h1>
+
+<p align="center">
+  <strong>Veneto rivers and weather in Home Assistant, straight from ARPAV:<br>
+  live water levels against the official alert thresholds, trends, history,<br>
+  weather stations, forecasts and METAR. No account, no API key.</strong>
+</p>
+
+<p align="center">
 
 [![GitHub Release][releases-shield]][releases]
-[![GitHub Activity][commits-shield]][commits]
-[![License][license-shield]](LICENSE)
 [![hacs][hacsbadge]][hacs]
-[![Community Forum][forum-shield]][forum]
+[![Quality scale: Silver](https://img.shields.io/badge/HA_quality_scale-Silver-C0C0C0?style=flat-square&logo=homeassistant&logoColor=fff)](docs/quality_scale.md)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16742/badge)](https://www.bestpractices.dev/projects/16742)
+[![License][license-shield]](LICENSE)
+[![GitHub Activity][commits-shield]][commits]
 
-> **Fork notice** – This is a fork of [davidecavestro/arpa-veneto-weather](https://github.com/davidecavestro/arpa-veneto-weather) by Davide Cavestro, who wrote the weather part (© 2024, BSD 3-Clause). The ARPAV **hydrometric stations** part (river water levels, alert thresholds, trend and long-term history) is by Gianluca Nardin ([@UMMgl](https://github.com/UMMgl)) (© 2026, Apache-2.0). See [Credits and licensing](#credits-and-licensing).
+</p>
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/UMMgl/ha-arpav-meteo-idro/main/docs/images/bacchiglione_dashboard.png" alt="Example dashboard for the Bacchiglione river: table of the stations with level, alert status, trend and time of the reading, and level charts of each station from upstream to downstream, with the alert thresholds G1-G3 (Italian entity names)" width="900">
+  <br><em>The Bacchiglione example dashboard, ready to paste from <a href="#example-dashboards"><code>examples/</code></a>.</em>
+</p>
+
+## What you get
+
+**Rivers (hydrometric stations)**
+
+- **Water level of every ARPAV gauge** on a river, refreshed every 5 minutes, one device per station.
+- **Alert status against the official thresholds** GUARDIA 1/2/3 (`below_g1` … `above_g3`), plus `stale` and `missing` when the data are old or absent, so automations never act on a dead reading.
+- **Trend** (`rising` / `steady` / `falling`) and the level change behind it.
+- **Flow** (m³/s) for the stations where ARPAV publishes it.
+- **Stations in river order**, from upstream to downstream, for 89 stations on 23 ARPAV water bodies, with the source of each reach; the rivers nearest to your home come first in the setup.
+- **History without gaps**: the hourly mean/min/max that ARPAV still publishes are written into the long-term statistics, so outages of Home Assistant are filled in.
+- **Ready-made dashboards, map and river schematic** for the Bacchiglione, and a generator for your own river.
+
+**Weather**
+
+- **Current conditions** from the ARPAV weather station you choose, nearest to your home first in the setup (temperature, humidity, wind, rain, radiation, pressure and more, depending on the station).
+- **Sky condition computed day and night** from solar radiation, METAR or the forecast, since ARPAV stations do not report it.
+- **Twice-daily forecasts** for your ARPAV forecast zone, air quality (PM10, PM2.5, ozone) and an optional METAR aerodrome to complete what the station lacks.
+
+**Built to be trusted**
+
+- Home Assistant **quality scale Silver**, 250+ tests against real Home Assistant in CI, minimum coverage enforced.
+- Security checks on every change (CodeQL, bandit, pip-audit, gitleaks, zizmor), signed provenance and SBOM on every release, [OpenSSF Best Practices](https://www.bestpractices.dev/projects/16742) badge.
+- Bounded downloads and redirects for every request: at most 5 redirects, each kept on the host of its source (ARPAV or aviationweather.gov), hardened XML parsing. See [SECURITY.md](SECURITY.md).
+- English and Italian, following the language of Home Assistant.
+
+## Quick start
+
+[![Open your Home Assistant instance and open this repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=UMMgl&repository=ha-arpav-meteo-idro&category=integration)
+[![Open your Home Assistant instance and start setting up ARPAV Meteo e Idro.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=arpav_meteo_idro)
+
+1. Add the repository to HACS (first button), download **ARPAV Meteo e Idro** and restart Home Assistant.
+2. Add the integration (second button) and choose **Hydrometric stations** for a river or **Weather location** for weather. Add it again for more rivers or places.
+3. Paste one of the [example dashboards](#example-dashboards) to see your river at a glance.
+
+> **Fork notice** – This is a fork of [davidecavestro/arpa-veneto-weather](https://github.com/davidecavestro/arpa-veneto-weather) by Davide Cavestro, who wrote the weather part (© 2024, BSD 3-Clause). The ARPAV **hydrometric stations** part (river water levels, alert thresholds, trend and long-term history) is by Gianluca Nardin ([@UMMgl](https://github.com/UMMgl)) (© 2026, Apache-2.0). See [Credits and licensing](#credits-and-licensing). Unofficial: not affiliated with ARPAV.
+
+## Weather details
 
 This integration adds support for retrieving the Forecast data from the
 [Arpav bulletin endpoint](https://api.arpa.veneto.it/REST/v1/bollettini_meteo_simboli_en)
@@ -23,10 +76,10 @@ For this integration you must choose an Arpav forecast zone for forecast data an
 Platform | Description
 -- | --
 `weather` | A Home Assistant `weather` entity, with current data and twice-daily forecast data (weather locations).
-`sensor` | Home Assistant `sensor` entities, with all available sensor data from the API (weather locations); water level, observation time, status, trend and level change of each station (hydrometric stations, see [below](#hydrometric-stations-river-water-levels)).
+`sensor` | Home Assistant `sensor` entities, with all available sensor data from the API (weather locations); water level, observation time, status, trend, level change and, where ARPAV publishes it, discharge of each station (hydrometric stations, see [below](#hydrometric-stations-river-water-levels)).
 
 
-## Installation through HACS
+## Installation in detail
 
 1. In HACS, open **Custom repositories**, add `UMMgl/ha-arpav-meteo-idro` and choose **Integration**.
 2. Open **ARPAV Meteo e Idro** in HACS, download the latest release and restart Home Assistant.
@@ -241,6 +294,7 @@ Each station is a device with these sensors:
 | Status | `below_g1`, `g1_g2`, `g2_g3`, `above_g3` against the alert thresholds (GUARDIA1/2/3) published for the series; `no_thresholds` when ARPAV publishes none; `stale` when the reading is older than the staleness limit; `missing` when there is no valid reading |
 | Trend | `rising`, `steady`, `falling`: least squares change over the last 4 valid readings, rising or falling from the threshold (default 5 cm) |
 | Level change | That change, in m. Disabled by default on new installations (also available as `level_change_m` on the Status sensor) |
+| Flow | Last valid discharge, in m³/s, from the `PORTATA` series of the station file. Created only for the stations that publish one, also after setup when a series appears (49 of the 115 in the 25 November 2026 registry, 12 of them only with `>>`); unavailable while the series holds no valid reading. Its `sensor_id` and `source_observed_at` are those of the discharge series |
 
 The Status sensor also exposes `guardia1_m`/`guardia2_m`/`guardia3_m` (null when
 not published, never 0), `quality`, `age_minutes`, `last_sample_valid`,
@@ -753,7 +807,7 @@ logger:
 
 ## Quality
 
-Self-assessment against the Home Assistant integration quality scale (target: Bronze) and how to run the tests: [docs/quality_scale.md](docs/quality_scale.md).
+Self-assessment against the Home Assistant integration quality scale (current tier: Silver, next: Gold) and how to run the tests: [docs/quality_scale.md](docs/quality_scale.md).
 
 ## Credits and licensing
 
