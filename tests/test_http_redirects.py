@@ -9,6 +9,7 @@ brightness, setup flow, METAR), so that none of them can be sent to another host
 
 import pathlib
 import re
+from urllib.parse import urlsplit
 
 import aiohttp
 import pytest
@@ -17,12 +18,14 @@ pytest.importorskip("fcntl")  # Home Assistant tests need a POSIX system
 pytest.importorskip("pytest_homeassistant_custom_component")
 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession  # noqa: E402
+from homeassistant.helpers.update_coordinator import UpdateFailed  # noqa: E402
 
 from custom_components.arpav_meteo_idro import (  # noqa: E402
     brightness_statistics,
     config_flow,
     coordinator,
     http_limits,
+    hydro_coordinator,
     metar,
     weather,
 )
@@ -71,6 +74,7 @@ def test_origin_sets_per_kind_of_request():
     """Each kind of request has exactly the origin of its fixed base URL."""
     assert {("https", "api.arpa.veneto.it", 443)} == http_limits.ARPAV_API_ORIGINS
     assert {("https", "aviationweather.gov", 443)} == metar.ALLOWED_ORIGINS
+    assert {("https", "meteo.arpa.veneto.it", 443)} == hydro_coordinator._ALLOWED_ORIGINS
 
 
 async def _get(session, url, origins=None):
@@ -241,17 +245,40 @@ CROSS_ORIGIN_CASES = [
 async def test_every_request_refuses_a_redirect_to_another_host(
     enable_custom_integrations, hass, aioclient_mock, url, call
 ):
-    """Each fetch function fails like any failed request and never contacts the other host."""
+    """Each fetch function refuses the redirect before contacting the other host.
+
+    ``InvalidURL`` only comes from the origin check: without it the 302 would reach
+    the caller and fail differently (``UpdateFailed``, ``ContentTypeError``).
+    """
     _redirect(aioclient_mock, url, EVIL)
     aioclient_mock.get(EVIL, json={"data": []}, headers=JSON)
-    with pytest.raises(aiohttp.ClientError):
+    with pytest.raises(aiohttp.InvalidURL):
         await call(hass)
     assert EVIL not in _requested(aioclient_mock)
     assert aioclient_mock.call_count == 1
 
 
+@pytest.mark.parametrize(("url", "call"), CROSS_ORIGIN_CASES)
+async def test_every_request_follows_a_same_origin_redirect(
+    enable_custom_integrations, hass, aioclient_mock, url, call
+):
+    """Each fetch function follows a redirect on its own origin to the new URL.
+
+    The target answers 503, so every caller fails on the status of the target,
+    which proves it was requested (a distinct path: the mock matches queries loosely).
+    """
+    parts = urlsplit(url)
+    target = f"{parts.scheme}://{parts.netloc}/moved/elsewhere"
+    _redirect(aioclient_mock, url, target)
+    aioclient_mock.get(target, status=503)
+    with pytest.raises((aiohttp.ClientResponseError, UpdateFailed)):
+        await call(hass)
+    assert _requested(aioclient_mock)[-1] == target
+    assert aioclient_mock.call_count == 2
+
+
 async def test_metar_follows_a_same_origin_redirect(enable_custom_integrations, hass, aioclient_mock):
-    """A METAR redirect within aviationweather.gov is followed."""
+    """A METAR redirect within aviationweather.gov is followed and its answer is used."""
     url = f"{metar.API_BASE}/metar?ids=LIPZ&format=json"
     _redirect(aioclient_mock, url, f"{AVWX}/api/data/v2/metar?ids=LIPZ&format=json", 301)
     aioclient_mock.get(f"{AVWX}/api/data/v2/metar?ids=LIPZ&format=json", json=[], headers=JSON)
@@ -263,22 +290,54 @@ async def test_metar_refuses_a_redirect_to_the_arpav_api(enable_custom_integrati
     """The origins are per kind of request: METAR may not be sent to ARPAV either."""
     url = f"{metar.API_BASE}/metar?ids=LIPZ&format=json"
     _redirect(aioclient_mock, url, f"{API_BASE}/meteo_comuni")
-    assert await metar.async_fetch_observation(hass, "LIPZ") is None
+    with pytest.raises(aiohttp.InvalidURL):
+        await metar.async_fetch_observation(hass, "LIPZ", raise_errors=True)
     assert aioclient_mock.call_count == 1
 
 
+# requests made outside the helper: a method call on anything named like a session,
+# a module-level aiohttp call or a session built by hand, other HTTP clients, or
+# redirects tuned by hand
+_BYPASS = re.compile(
+    r"\b\w*session\w*\s*(\(\s*\w*\s*\))?\s*\.\s*(get|post|put|patch|delete|head|options|request|ws_connect)\s*\("
+    r"|\baiohttp\s*\.\s*(request|ClientSession)\s*\("
+    r"|\bgetattr\s*\(\s*\w*session"
+    r"|^\s*(import|from)\s+(requests|httpx|urllib\.request|urllib3|http\.client)\b"
+    r"|allow_redirects",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
 def test_no_request_bypasses_the_redirect_check():
-    """Every request of the package goes through ``get_within_origins``."""
+    """Every request of the package goes through ``get_within_origins``.
+
+    The shared session may only be obtained and passed on: a request method called
+    on something named like a session, in any module but ``http_limits.py``, fails.
+    """
     package = pathlib.Path(__file__).parents[1] / "custom_components" / "arpav_meteo_idro"
-    # a request made on the session itself, whatever the method, or redirects tuned by hand
-    pattern = re.compile(
-        r"(session|clientsession\(\s*hass\s*\))\s*\.\s*(get|post|put|patch|delete|head|options|request|ws_connect)\s*\("
-        r"|allow_redirects"
-    )
     offenders = [
-        f"{path.name}: {match.group(0)}"
-        for path in sorted(package.glob("*.py"))
+        f"{path.relative_to(package)}: {match.group(0)}"
+        for path in sorted(package.rglob("*.py"))
         if path.name != "http_limits.py"
-        for match in pattern.finditer(path.read_text(encoding="utf-8"))
+        for match in _BYPASS.finditer(path.read_text(encoding="utf-8"))
     ]
     assert offenders == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "async with session.get(url) as response:",
+        "await self._session.post(url, json=body)",
+        "async_get_clientsession(hass).get(url)",
+        "async with aiohttp.ClientSession() as client:",
+        "await aiohttp.request('GET', url)",
+        "getattr(session, 'get')(url)",
+        "import requests",
+        "from urllib.request import urlopen",
+        "session.get(url, allow_redirects=True)",
+    ],
+)
+def test_bypass_pattern_catches_direct_requests(line):
+    """The static check recognises the usual ways of making a request directly."""
+    assert _BYPASS.search(line)

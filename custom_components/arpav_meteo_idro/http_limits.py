@@ -114,7 +114,7 @@ def url_origin(url: str) -> Origin | None:
         return None
     if parts.username is not None or parts.password is not None:
         return None
-    return parts.scheme, parts.hostname, port or 443
+    return parts.scheme, parts.hostname, 443 if port is None else port
 
 
 def allowed_origins(*base_urls: str) -> frozenset[Origin]:
@@ -150,7 +150,9 @@ async def get_within_origins(
 
     The yielded response is the first that is not a redirect, whatever its status:
     the caller checks the status and reads the body (with ``read_limited`` or
-    ``read_json_limited``) as before. Without ``timeout`` the session default applies.
+    ``read_json_limited``) as before. ``timeout`` applies to each hop, so a chain of
+    redirects lasts at most ``MAX_REDIRECTS + 1`` times it; without ``timeout`` the
+    session default applies.
     """
     kwargs: dict[str, Any] = {"allow_redirects": False}
     if timeout is not None:
