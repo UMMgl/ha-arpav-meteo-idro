@@ -2,6 +2,9 @@
 ### :wrench: Chores
 - **release**: record 0.16.2 (Silver) in `[tool.arpav_meteo_idro.released]`; roadmap and release evidence updated for 0.16.2, and #98, #99 and #100 moved to 0.16.3
 
+### :memo: Documentation
+- **README**: opens with what the integration does, a screenshot of the Bacchiglione example dashboard, the main features for rivers and weather, how the project is built to be trusted, and a quick start with the My Home Assistant buttons; the quality section now says Silver instead of the old Bronze target
+
 ## [0.16.2] - 2026-11-29
 ### :rocket: Features and enhancements
 - **hydro**: a **Flow** sensor (m³/s, `volume_flow_rate`) for the stations whose file holds a `PORTATA` series, which was parsed but not exposed; stations without one get no sensor, and a series made only of sentinels leaves the sensor unavailable, never 0. The discharge is updated even when the level of the same file is rejected, and the sensor is added on a later refresh when the station was unreadable at setup or starts publishing a discharge. Contributed by Stefano Giraldo (@giraz82) (#76, #103)
