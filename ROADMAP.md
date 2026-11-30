@@ -105,8 +105,9 @@ Minimum release tier: **Gold**. Milestone [0.17.0](https://github.com/UMMgl/ha-a
 
 - [ ] **Reconfiguration flow** for the weather and hydrometric entries
   ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)): a weather entry can change municipality, zone
-  or station and keeps its entity IDs; a hydrometric entry can change river (its
-  stations stay in the options).
+  or station and keeps its entity IDs, and a weather station can belong to one entry
+  only; a hydrometric entry can change river (its stations stay in the options).
+  Scope confirmed by the maintainer on 2026-11-30.
 - [ ] **Repair issues** ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)): a hydrometric station
   silent for 72 hours or gone from the ARPAV registry, with a fix flow that removes
   it from the entry; a weather station that stops publishing.
