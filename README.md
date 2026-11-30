@@ -813,6 +813,7 @@ Self-assessment against the Home Assistant integration quality scale (current ti
 
 - Weather part and original code: Davide Cavestro, from [davidecavestro/arpa-veneto-weather](https://github.com/davidecavestro/arpa-veneto-weather).
 - Hydrometric stations part (`hydro*.py`, related flow steps, tests and examples): Gianluca Nardin ([@UMMgl](https://github.com/UMMgl)).
+- Flow (discharge) sensor of the hydrometric stations: Stefano Giraldo ([@giraz82](https://github.com/giraz82)), [#76](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/76) and [#103](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/103).
 
 - Original code from [davidecavestro/arpa-veneto-weather](https://github.com/davidecavestro/arpa-veneto-weather): Copyright (c) 2024 Davide Cavestro, [BSD 3-Clause License](LICENSE-BSD-3-Clause).
 - New files and modifications introduced in this fork: [Apache License 2.0](LICENSE).
