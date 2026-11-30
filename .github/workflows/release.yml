@@ -91,6 +91,23 @@ jobs:
           token: ${{ github.token }}
           tag: ${{ github.ref_name }}
 
+  gate-proof:
+    name: "Release gate dry-run (no publication)"
+    needs: [security, tier, quality]
+    # dry run of the publication gate: same expression as the release job, with the
+    # tag clause replaced by a manual run on a branch; it publishes nothing
+    if: >-
+      ${{ always() && github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' &&
+      needs.security.result == 'success' && needs.tier.result == 'success' &&
+      needs.tier.outputs.quality_tier != '' &&
+      (needs.quality.result == 'success' ||
+      (needs.quality.result == 'skipped' && (contains(github.ref_name, 'b') || contains(github.ref_name, 'rc')))) }}
+    runs-on: "ubuntu-latest"
+    permissions: {}
+    steps:
+      - name: "Report the gate verdict"
+        run: echo "The publication gate would pass for this commit. Nothing is published."
+
   release:
     name: "Release"
     needs: [security, tier, quality, changelog]
