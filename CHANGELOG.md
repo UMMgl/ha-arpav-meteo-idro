@@ -1,4 +1,7 @@
 ## [Unreleased]
+### :lock: Security
+- **weather, METAR**: the redirect restriction that #94 introduced for the hydrometric documents now applies to every request: weather observations, forecast bulletins, air quality, sky brightness and the setup lists of the ARPAV REST API, and the METAR reports and aerodrome search on aviationweather.gov. Redirects are followed by hand (`allow_redirects=False`), at most 5 hops, and every hop must keep scheme https, no userinfo and the host and port of the base URL of that kind of request (`api.arpa.veneto.it`, `meteo.arpa.veneto.it` for the hydrometric XML, `aviationweather.gov`); a redirect anywhere else is handled like any other failed request and the other host is never contacted. The check lives in one shared helper, `get_within_origins` in `http_limits.py`, and a test fails if a request bypasses it. As for the hydrometric documents, the 30 s timeout applies to each hop. Reported by Aikido in the review of #98
+
 ### :wrench: Chores
 - **release**: record 0.16.2 (Silver) in `[tool.arpav_meteo_idro.released]`; roadmap and release evidence updated for 0.16.2, and #98, #99 and #100 moved to 0.16.3
 

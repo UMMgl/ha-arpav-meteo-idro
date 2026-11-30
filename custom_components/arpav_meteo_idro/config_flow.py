@@ -53,7 +53,7 @@ from .const import (
 from . import hydro, metar
 from .hydro_config_flow import HydroConfigFlowMixin, HydroOptionsFlowHandler
 from .coordinator import haversine
-from .http_limits import read_json_limited
+from .http_limits import ARPAV_API_ORIGINS, get_within_origins, read_json_limited
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,7 +62,9 @@ REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 async def fetch_zone_names(hass):
     """Fetch human-readable names for each zonaid."""
     session = async_get_clientsession(hass)
-    async with session.get(f"{API_BASE}/bollettini_meteo_simboli_en", timeout=REQUEST_TIMEOUT) as response:
+    async with get_within_origins(
+        session, f"{API_BASE}/bollettini_meteo_simboli_en", ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT
+    ) as response:
         response.raise_for_status()
         json_data = await read_json_limited(response)
         data = json_data.get("data", [])
@@ -79,7 +81,9 @@ async def fetch_zone_names(hass):
 async def fetch_zones(hass):
     """Fetch the list of comuni and their corresponding data."""
     session = async_get_clientsession(hass)
-    async with session.get(f"{API_BASE}/meteo_comuni", timeout=REQUEST_TIMEOUT) as response:
+    async with get_within_origins(
+        session, f"{API_BASE}/meteo_comuni", ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT
+    ) as response:
         response.raise_for_status()
         json_data = await read_json_limited(response)
         data = json_data.get("data", [])
@@ -98,8 +102,9 @@ async def fetch_zones(hass):
 async def fetch_stations(hass):
     """Fetch the list of stations and their codes."""
     session = async_get_clientsession(hass)
-    async with session.get(
-        f"{API_BASE}/meteo_meteogrammi?rete=MGRAMMI&coordcd=18&orario=0", timeout=REQUEST_TIMEOUT
+    async with get_within_origins(
+        session, f"{API_BASE}/meteo_meteogrammi?rete=MGRAMMI&coordcd=18&orario=0", ARPAV_API_ORIGINS,
+        timeout=REQUEST_TIMEOUT,
     ) as response:
         response.raise_for_status()
         json_data = await read_json_limited(response)
@@ -172,8 +177,9 @@ def station_options(id_to_name, stations, home_latitude, home_longitude):
 async def fetch_stations_air(hass, cod_parametro):
     """Fetch the list of Ozone stations and their codes."""
     session = async_get_clientsession(hass)
-    async with session.get(
-        f"{API_BASE}/aria_elenco_stazioni?cod_parametro={cod_parametro}", timeout=REQUEST_TIMEOUT
+    async with get_within_origins(
+        session, f"{API_BASE}/aria_elenco_stazioni?cod_parametro={cod_parametro}", ARPAV_API_ORIGINS,
+        timeout=REQUEST_TIMEOUT,
     ) as response:
         response.raise_for_status()
         json_data = await read_json_limited(response)

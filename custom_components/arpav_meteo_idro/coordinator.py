@@ -11,7 +11,7 @@ from .const import (
 
 from . import metar
 from .backoff import BackoffState, request_slot
-from .http_limits import read_json_limited
+from .http_limits import ARPAV_API_ORIGINS, get_within_origins, read_json_limited
 from .hydro import haversine  # also re-exported: config_flow and the tests import it from here
 from .provenance import Provenance
 from .thresholds import DayThresholds, NightThresholds
@@ -235,7 +235,8 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
         """Fetch data from the station."""
         url = f"{API_BASE}/meteo_meteogrammi_tabella?codseqst={station_id}"
         session = async_get_clientsession(self.hass)
-        async with request_slot(self.hass), session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with request_slot(self.hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             if response.status != 200:
                 raise UpdateFailed(
                     translation_domain=DOMAIN, translation_key="fetch_failed",
@@ -371,7 +372,8 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
         # get all data as the "parametro" is not stable across stations (PM10 vs PM102)
         url = f"{API_BASE}/aria_valori_orari?codseqst={station_id}"
         session = async_get_clientsession(self.hass)
-        async with request_slot(self.hass), session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with request_slot(self.hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             if response.status != 200:
                 raise UpdateFailed(
                     translation_domain=DOMAIN, translation_key="fetch_failed",
@@ -663,7 +665,8 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
 
         url = f"{API_BASE}/meteo_meteogrammi?rete=MGRAMMIBRI&coordcd=20067&orario=0"
         session = async_get_clientsession(self.hass)
-        async with request_slot(self.hass), session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with request_slot(self.hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             if response.status != 200:
                 raise UpdateFailed(
                     translation_domain=DOMAIN, translation_key="fetch_failed",
@@ -690,7 +693,8 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
 
         url = f"{API_BASE}/meteo_brillanza_tabella?codseqst={codseqst}"
         session = async_get_clientsession(self.hass)
-        async with request_slot(self.hass), session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with request_slot(self.hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             if response.status != 200:
                 raise UpdateFailed(
                     translation_domain=DOMAIN, translation_key="fetch_failed",
@@ -964,7 +968,8 @@ async def _fetch_forecast_data(hass, zone_id):
     """Fetch data from the station."""
     url = f"{API_BASE}/bollettini_meteo_simboli_en?zona={zone_id}"
     session = async_get_clientsession(hass)
-    async with request_slot(hass), session.get(url, timeout=REQUEST_TIMEOUT) as response:
+    async with request_slot(hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
         if response.status != 200:
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="fetch_failed",

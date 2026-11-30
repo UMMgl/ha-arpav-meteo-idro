@@ -23,13 +23,15 @@ import aiohttp
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import CARDINAL_DIRECTIONS
-from .http_limits import read_json_limited
+from .http_limits import allowed_origins, get_within_origins, read_json_limited
 
 _LOGGER = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 
 API_BASE = "https://aviationweather.gov/api/data"
+# redirects are followed only within the aviationweather.gov origin
+ALLOWED_ORIGINS = allowed_origins(API_BASE)
 
 # a METAR is issued every 30 minutes, so polling faster is pointless
 MIN_FETCH_INTERVAL = timedelta(minutes=10)
@@ -138,7 +140,8 @@ async def async_fetch_stations(hass, latitude, longitude, distance_of):
     url = f"{API_BASE}/stationinfo?bbox={bbox}&format=json"
 
     session = async_get_clientsession(hass)
-    async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+    async with get_within_origins(
+            session, url, ALLOWED_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
         response.raise_for_status()
         data = await read_json_limited(response)
 
@@ -179,7 +182,8 @@ async def _async_reporting_icaos(hass, icaos):
 
     try:
         session = async_get_clientsession(hass)
-        async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with get_within_origins(
+                session, url, ALLOWED_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             response.raise_for_status()
             data = await read_json_limited(response)
     except (aiohttp.ClientError, TimeoutError) as err:
@@ -201,7 +205,8 @@ async def async_fetch_observation(hass, icao, *, raise_errors=False):
 
     try:
         session = async_get_clientsession(hass)
-        async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with get_within_origins(
+                session, url, ALLOWED_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             response.raise_for_status()
             data = await read_json_limited(response)
     except (aiohttp.ClientError, TimeoutError) as err:

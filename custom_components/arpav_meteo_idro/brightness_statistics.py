@@ -29,7 +29,7 @@ from homeassistant.util import slugify
 
 from .const import API_BASE, DOMAIN
 from .coordinator import sort_locations_by_distance
-from .http_limits import read_json_limited
+from .http_limits import ARPAV_API_ORIGINS, get_within_origins, read_json_limited
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -91,7 +91,8 @@ async def async_archive_brightness(hass, latitude, longitude, stations=DEFAULT_S
 async def _fetch(session, url):
     """Return the JSON payload of an endpoint."""
 
-    async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+    async with get_within_origins(
+            session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
         response.raise_for_status()
         return await read_json_limited(response)
 
