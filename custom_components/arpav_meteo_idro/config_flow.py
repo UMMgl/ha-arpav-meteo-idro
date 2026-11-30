@@ -50,10 +50,10 @@ from .const import (
     ENTRY_TYPE_HYDRO,
     ENTRY_TYPE_WEATHER,
 )
-from . import metar
+from . import hydro, metar
 from .hydro_config_flow import HydroConfigFlowMixin, HydroOptionsFlowHandler
 from .coordinator import haversine
-from .http_limits import read_json_limited
+from .http_limits import ARPAV_API_ORIGINS, get_within_origins, read_json_limited
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,7 +62,9 @@ REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 async def fetch_zone_names(hass):
     """Fetch human-readable names for each zonaid."""
     session = async_get_clientsession(hass)
-    async with session.get(f"{API_BASE}/bollettini_meteo_simboli_en", timeout=REQUEST_TIMEOUT) as response:
+    async with get_within_origins(
+        session, f"{API_BASE}/bollettini_meteo_simboli_en", ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT
+    ) as response:
         response.raise_for_status()
         json_data = await read_json_limited(response)
         data = json_data.get("data", [])
@@ -79,7 +81,9 @@ async def fetch_zone_names(hass):
 async def fetch_zones(hass):
     """Fetch the list of comuni and their corresponding data."""
     session = async_get_clientsession(hass)
-    async with session.get(f"{API_BASE}/meteo_comuni", timeout=REQUEST_TIMEOUT) as response:
+    async with get_within_origins(
+        session, f"{API_BASE}/meteo_comuni", ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT
+    ) as response:
         response.raise_for_status()
         json_data = await read_json_limited(response)
         data = json_data.get("data", [])
@@ -98,8 +102,9 @@ async def fetch_zones(hass):
 async def fetch_stations(hass):
     """Fetch the list of stations and their codes."""
     session = async_get_clientsession(hass)
-    async with session.get(
-        f"{API_BASE}/meteo_meteogrammi?rete=MGRAMMI&coordcd=18&orario=0", timeout=REQUEST_TIMEOUT
+    async with get_within_origins(
+        session, f"{API_BASE}/meteo_meteogrammi?rete=MGRAMMI&coordcd=18&orario=0", ARPAV_API_ORIGINS,
+        timeout=REQUEST_TIMEOUT,
     ) as response:
         response.raise_for_status()
         json_data = await read_json_limited(response)
@@ -113,11 +118,68 @@ async def fetch_stations(hass):
 
         return id_to_name, stations
 
+def _station_label(station_id, id_to_name, stations):
+    """Return the name shown for a station: the province is added once, never repeated.
+
+    ARPAV sometimes already writes the province in the station name
+    ("Concadirame (Rovigo)"): in that case the name is shown as it is. Only the
+    label changes; the stored station name is still ``id_to_name[station_id]``.
+    """
+    station = stations.get(station_id) or {}
+    name = station.get("nome_stazione")
+    province = station.get("provincia")
+    if not name or not province:
+        return id_to_name[station_id]
+    province = province.title()
+    if f"({province})".casefold() in name.casefold():
+        return name
+    return f"{name} ({province})"
+
+
+def _station_km(station, home_latitude, home_longitude):
+    """Return the distance in km from home to a station, or None when unknown."""
+    try:
+        latitude = float(station.get("latitudine"))
+        longitude = float(station.get("longitudine"))
+    except (TypeError, ValueError):
+        return None
+    if not hydro.has_home_position(latitude, longitude):
+        return None
+    return hydro.haversine(home_latitude, home_longitude, latitude, longitude)
+
+
+def station_options(id_to_name, stations, home_latitude, home_longitude):
+    """Return the weather station choices, nearest to home first, with the distance.
+
+    Without a usable home position the list keeps the alphabetical order of
+    ``id_to_name`` and shows no distance; stations without coordinates come last.
+    Ties keep the alphabetical order. The home position and the distances are only
+    used here: never logged, never stored.
+    """
+    has_home = hydro.has_home_position(home_latitude, home_longitude)
+    rows = []
+    for position, station_id in enumerate(id_to_name):
+        label = _station_label(station_id, id_to_name, stations)
+        km = (
+            _station_km(stations.get(station_id) or {}, home_latitude, home_longitude)
+            if has_home else None
+        )
+        rows.append((station_id, label, km, position))
+    if has_home:
+        rows.sort(key=lambda row: (row[2] is None, row[2] or 0.0, row[3]))
+    return [
+        selector.SelectOptionDict(
+            value=str(station_id), label=label if km is None else f"{label} – {km:.0f} km")
+        for station_id, label, km, _ in rows
+    ]
+
+
 async def fetch_stations_air(hass, cod_parametro):
     """Fetch the list of Ozone stations and their codes."""
     session = async_get_clientsession(hass)
-    async with session.get(
-        f"{API_BASE}/aria_elenco_stazioni?cod_parametro={cod_parametro}", timeout=REQUEST_TIMEOUT
+    async with get_within_origins(
+        session, f"{API_BASE}/aria_elenco_stazioni?cod_parametro={cod_parametro}", ARPAV_API_ORIGINS,
+        timeout=REQUEST_TIMEOUT,
     ) as response:
         response.raise_for_status()
         json_data = await read_json_limited(response)
@@ -238,9 +300,11 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
         """Handle the station selection step."""
         if user_input is not None:
             # Save the selected station
-            self.selected_station_id = user_input["station_id"]
+            # the selector submits a string, the ARPAV ``codseqst`` keys are integers:
+            # recover the original key so the entry stores it exactly as before
+            key_by_text = {str(key): key for key in self.station_id_to_name}
+            self.selected_station_id = key_by_text[user_input["station_id"]]
             self.selected_station_name = self.station_id_to_name[self.selected_station_id]
-            self.station_id_to_name[self.selected_station_id]
 
             # the same weather station must not be configured twice for the same zone
             await self.async_set_unique_id(f"{self.selected_zone_id}_{self.selected_station_id}")
@@ -264,9 +328,20 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
         # Fetch all stations
         self.station_id_to_name, self.stations = await fetch_stations(self.hass)
 
+        # nearest to home first, the distance in the label, nothing preselected
         schema = vol.Schema(
             {
-                vol.Required("station_id"): vol.In(self.station_id_to_name),
+                vol.Required("station_id"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=station_options(
+                            self.station_id_to_name,
+                            self.stations,
+                            self.hass.config.latitude,
+                            self.hass.config.longitude,
+                        ),
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
             }
         )
 

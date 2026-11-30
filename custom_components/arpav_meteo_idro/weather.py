@@ -17,13 +17,13 @@ from .const import (
     CONF_OBSERVATIONS,
 )
 from .entity import ArpavWeatherEntity
-from .http_limits import read_json_limited
+from .http_limits import ARPAV_API_ORIGINS, get_within_origins, read_json_limited
 
 
 async def async_get_forecast(session):
     """Fetch weather forecast data."""
     url = f"{API_BASE}/bollettini_meteo_giornate"
-    async with session.get(url) as response:
+    async with get_within_origins(session, url, ARPAV_API_ORIGINS) as response:
         response.raise_for_status()
         data = await read_json_limited(response)
         return [entry for entry in data if entry["zonaid"] == 13]
@@ -32,7 +32,7 @@ async def async_get_forecast(session):
 async def async_get_current_conditions(session, station_id):
     """Fetch current weather conditions."""
     url = f"{API_BASE}/meteo_meteogrammi_tabella?codseqst={station_id}"
-    async with session.get(url) as response:
+    async with get_within_origins(session, url, ARPAV_API_ORIGINS) as response:
         response.raise_for_status()
         data = await read_json_limited(response)
         return data[0] if data else {}

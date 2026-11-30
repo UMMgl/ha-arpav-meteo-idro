@@ -10,7 +10,8 @@ from .const import (
 )
 
 from . import metar
-from .http_limits import read_json_limited
+from .backoff import BackoffState, request_slot
+from .http_limits import ARPAV_API_ORIGINS, get_within_origins, read_json_limited
 from .hydro import haversine  # also re-exported: config_flow and the tests import it from here
 from .provenance import Provenance
 from .thresholds import DayThresholds, NightThresholds
@@ -24,6 +25,7 @@ from math import radians, cos, sin
 
 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed
@@ -33,6 +35,10 @@ from homeassistant.helpers.update_coordinator import (
 _LOGGER = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
+
+# Built once when the module is imported (the import runs in an executor thread,
+# so the tz database file is never read in the event loop) and reused at every update.
+ROME_TZ = zoneinfo.ZoneInfo("Europe/Rome")
 
 # how many brightness stations to try, ordered by distance
 BRIGHTNESS_MAX_STATIONS = 5
@@ -75,6 +81,10 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
                                 or const.CONF_NIGHT_CONDITION_BRIGHTNESS_OR_FORECAST)
         self._metar_observation = None
         self._metar_fetched_at = None
+        # independent retry schedules: a failing METAR must not delay the station
+        # data, nor the other way round
+        self._weather_backoff = BackoffState()
+        self._metar_backoff = BackoffState()
 
         super().__init__(
             hass,
@@ -85,6 +95,23 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
         )
 
     async def _async_update_data(self):
+        """Fetch the latest data, waiting longer after repeated failures."""
+        now = dt_util.utcnow()
+        if self._weather_backoff.is_waiting(now):
+            # no request while waiting: fail as the last attempt did, so that
+            # availability and the message (e.g. no_station_data) stay as they are
+            _LOGGER.debug("Weather update in back-off until %s", self._weather_backoff.next_retry_at)
+            raise self._weather_backoff.last_error.with_traceback(None)
+        try:
+            data = await self._async_fetch_weather()
+        except (UpdateFailed, aiohttp.ClientError, TimeoutError) as err:
+            self._weather_backoff.record_failure(
+                now, self.update_interval or timedelta(minutes=5), err)
+            raise
+        self._weather_backoff.record_success()
+        return data
+
+    async def _async_fetch_weather(self):
         """Fetch the latest data from the API."""
         _LOGGER.debug("Fetching data")
         sensor_response = self.fetch_station_data(self.station_id)
@@ -174,10 +201,10 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
             return None
 
         now = datetime.now(UTC)
-        if (self._metar_fetched_at is None
-                or now - self._metar_fetched_at >= metar.MIN_FETCH_INTERVAL):
-            observation = await metar.async_fetch_observation(self.hass, self.metar_station)
-            self._metar_fetched_at = now
+        if (not self._metar_backoff.is_waiting(dt_util.utcnow())
+                and (self._metar_fetched_at is None
+                     or now - self._metar_fetched_at >= metar.MIN_FETCH_INTERVAL)):
+            observation = await self._async_fetch_metar(now)
             if observation is not None:
                 self._metar_observation = observation
 
@@ -188,11 +215,28 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
 
         return self._metar_observation
 
+    async def _async_fetch_metar(self, now):
+        """Fetch the METAR, scheduling a longer wait after repeated failures."""
+        try:
+            async with request_slot(self.hass):
+                observation = await metar.async_fetch_observation(
+                    self.hass, self.metar_station, raise_errors=True)
+        except (aiohttp.ClientError, TimeoutError) as err:
+            # an optional data source must never take the whole update down
+            _LOGGER.warning("Unable to fetch the METAR report of %s: %s", self.metar_station, err)
+            self._metar_backoff.record_failure(dt_util.utcnow(), metar.MIN_FETCH_INTERVAL, err)
+            observation = None
+        else:
+            self._metar_backoff.record_success()
+        self._metar_fetched_at = now
+        return observation
+
     async def fetch_station_data(self, station_id):
         """Fetch data from the station."""
         url = f"{API_BASE}/meteo_meteogrammi_tabella?codseqst={station_id}"
         session = async_get_clientsession(self.hass)
-        async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with request_slot(self.hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             if response.status != 200:
                 raise UpdateFailed(
                     translation_domain=DOMAIN, translation_key="fetch_failed",
@@ -286,7 +330,7 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
 
             # cumulative today (from midnight)
             # Europe/Rome midnight
-            midnight = datetime.now().astimezone(zoneinfo.ZoneInfo("Europe/Rome"))
+            midnight = datetime.now().astimezone(ROME_TZ)
             midnight = midnight.replace(hour=0, minute=0, second=0, microsecond=0)
 
             precipitation_cumulative_today = _cumulate_since(precipitation_data, midnight)
@@ -328,7 +372,8 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
         # get all data as the "parametro" is not stable across stations (PM10 vs PM102)
         url = f"{API_BASE}/aria_valori_orari?codseqst={station_id}"
         session = async_get_clientsession(self.hass)
-        async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with request_slot(self.hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             if response.status != 200:
                 raise UpdateFailed(
                     translation_domain=DOMAIN, translation_key="fetch_failed",
@@ -620,7 +665,8 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
 
         url = f"{API_BASE}/meteo_meteogrammi?rete=MGRAMMIBRI&coordcd=20067&orario=0"
         session = async_get_clientsession(self.hass)
-        async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with request_slot(self.hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             if response.status != 200:
                 raise UpdateFailed(
                     translation_domain=DOMAIN, translation_key="fetch_failed",
@@ -647,7 +693,8 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
 
         url = f"{API_BASE}/meteo_brillanza_tabella?codseqst={codseqst}"
         session = async_get_clientsession(self.hass)
-        async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+        async with request_slot(self.hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
             if response.status != 200:
                 raise UpdateFailed(
                     translation_domain=DOMAIN, translation_key="fetch_failed",
@@ -921,7 +968,8 @@ async def _fetch_forecast_data(hass, zone_id):
     """Fetch data from the station."""
     url = f"{API_BASE}/bollettini_meteo_simboli_en?zona={zone_id}"
     session = async_get_clientsession(hass)
-    async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+    async with request_slot(hass), get_within_origins(
+                session, url, ARPAV_API_ORIGINS, timeout=REQUEST_TIMEOUT) as response:
         if response.status != 200:
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="fetch_failed",
