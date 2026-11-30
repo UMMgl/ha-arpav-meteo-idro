@@ -253,8 +253,8 @@ async def test_every_request_refuses_a_redirect_to_another_host(
 async def test_metar_follows_a_same_origin_redirect(enable_custom_integrations, hass, aioclient_mock):
     """A METAR redirect within aviationweather.gov is followed."""
     url = f"{metar.API_BASE}/metar?ids=LIPZ&format=json"
-    _redirect(aioclient_mock, url, f"{AVWX}/api/data/metar?ids=LIPZ&format=json&v=2", 301)
-    aioclient_mock.get(f"{AVWX}/api/data/metar?ids=LIPZ&format=json&v=2", json=[], headers=JSON)
+    _redirect(aioclient_mock, url, f"{AVWX}/api/data/v2/metar?ids=LIPZ&format=json", 301)
+    aioclient_mock.get(f"{AVWX}/api/data/v2/metar?ids=LIPZ&format=json", json=[], headers=JSON)
     assert await metar.async_fetch_observation(hass, "LIPZ", raise_errors=True) is None
     assert aioclient_mock.call_count == 2
 
