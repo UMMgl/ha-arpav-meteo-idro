@@ -73,9 +73,10 @@ Minimum release tier: **Silver**.
 - [x] Exact version comment for the pinned release action ([#106](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/106)); release
   preparation ([#108](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/108)).
 
-## 0.16.4 – Consolidation (indicative, December 2026)
+## 0.16.4 – Consolidation (to be published, December 2026)
 
-Minimum release tier: **Silver**. Milestone
+Minimum release tier: **Silver**. Published as its own release (decided on
+2026-11-30). Milestone
 [0.16.4](https://github.com/UMMgl/ha-arpav-meteo-idro/milestone/5). No new features and no migrations.
 
 - [x] **README for users:** reorganised README, gallery of the example dashboards,
@@ -84,10 +85,11 @@ Minimum release tier: **Silver**. Milestone
 - [x] **Strict typing, phase A:** the modules that do not import Home Assistant
   (`const`, `hydro`, `hydro_topology`, `provenance`, `thresholds`) pass
   `mypy --strict`, and the Lint job runs it.
-- [ ] **Post-release bookkeeping** for 0.16.3 ([#112](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/112)).
+- [ ] **Post-release bookkeeping** for 0.16.3, and 0.16.1, which was never recorded,
+  with a test that no stable release is left out ([#112](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/112), PR [#121](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/121)).
 - [ ] **Follow-ups of the review of #99:** the test requires the
   `workflow_dispatch` trigger ([#113](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/113)); the `gate-proof` comment names the dropped
-  `changelog` clause, a workflow change ([#114](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/114)); security documentation
+  `changelog` clause, a workflow change ([#114](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/114), PR [#122](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/122)); security documentation
   line links and G6 method ([#111](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/111), merged), then what is left ([#115](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/115)).
 - [ ] **Negative proof of the release gate** (gap G6), run by the maintainer on a
   throw-away branch, and recorded ([#116](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/116)).
@@ -102,19 +104,27 @@ Minimum release tier: **Silver**. Milestone
 Minimum release tier: **Gold**. Milestone [0.17.0](https://github.com/UMMgl/ha-arpav-meteo-idro/milestone/3).
 
 - [ ] **Reconfiguration flow** for the weather and hydrometric entries
-  ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)).
-- [ ] **Repair issues**, e.g. a station that stops publishing for days
-  ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)).
-- [ ] **Strict typing (`mypy --strict`) for the whole integration**, Platinum
-  ([#7](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/7)); if it is not
-  finished in time it follows in a 0.17.x release.
+  ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)): a weather entry can change municipality, zone
+  or station and keeps its entity IDs; a hydrometric entry can change river (its
+  stations stay in the options).
+- [ ] **Repair issues** ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)): a hydrometric station
+  silent for 72 hours or gone from the ARPAV registry, with a fix flow that removes
+  it from the entry; a weather station that stops publishing.
 - [ ] **Rainfall context** over several time windows, design only in this release
   ([#47](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/47)).
 - [ ] **Re-evaluate ClusterFuzzLite** (fuzzing is currently covered by property
   tests of the XML parser only; [#118](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/118)).
 - [ ] First quarterly review of the evidence register, February 2027 ([#119](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/119)).
 - [ ] Raise `release_tier` to `gold` once reconfiguration and repair issues are
-  merged; strict typing is Platinum and does not hold back the Gold release.
+  merged.
+
+## 0.17.x – Platinum typing
+
+Milestone [0.17.x](https://github.com/UMMgl/ha-arpav-meteo-idro/milestone/6). Decided on 2026-11-30: strict typing does not
+hold back the Gold release.
+
+- [ ] **Strict typing (`mypy --strict`) for the whole integration**, Platinum
+  ([#7](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/7)).
 
 ## Research backlog
 
