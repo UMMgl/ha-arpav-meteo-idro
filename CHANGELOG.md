@@ -6,7 +6,7 @@
 - **release**: record 0.16.2 (Silver) in `[tool.arpav_meteo_idro.released]`; roadmap and release evidence updated for 0.16.2, and #98, #99 and #100 moved to 0.16.3
 
 ### :memo: Documentation
-- **security docs**: the security requirements, risk assessment, evidence register and OWASP mapping now record the weather and METAR back-off and the limit of 3 concurrent requests (requirement SR-8, gap G2) as implemented, and state that the daily brightness archive and the aerodrome search of the setup are outside that limit by choice
+- **security docs**: the security requirements, risk assessment, evidence register and OWASP mapping now record the weather and METAR back-off and the limit of 3 concurrent requests (requirement SR-8, gap G2) as implemented, and state that the daily brightness archive and the aerodrome search of the setup are outside that limit by choice; the OWASP mapping also records the redirect restriction of every request as met (A10, SR-18; #94, #107)
 - **README**: opens with what the integration does, a screenshot of the Bacchiglione example dashboard, the main features for rivers and weather, how the project is built to be trusted, and a quick start with the My Home Assistant buttons; the quality section now says Silver instead of the old Bronze target
 
 ## [0.16.2] - 2026-11-29
