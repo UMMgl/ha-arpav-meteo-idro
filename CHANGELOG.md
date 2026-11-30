@@ -1,13 +1,19 @@
 ## [Unreleased]
+
+## [0.16.3] - 2026-11-30
 ### :lock: Security
-- **weather, METAR**: the redirect restriction that #94 introduced for the hydrometric documents now applies to every request: weather observations, forecast bulletins, air quality, sky brightness and the setup lists of the ARPAV REST API, and the METAR reports and aerodrome search on aviationweather.gov. Redirects are followed by hand (`allow_redirects=False`), at most 5 hops, and every hop must keep scheme https, no userinfo and the host and port of the base URL of that kind of request (`api.arpa.veneto.it`, `meteo.arpa.veneto.it` for the hydrometric XML, `aviationweather.gov`); a redirect anywhere else is handled like any other failed request and the other host is never contacted. The check lives in one shared helper, `get_within_origins` in `http_limits.py`, and a test fails if a request bypasses it. As for the hydrometric documents, the 30 s timeout applies to each hop. Reported by Aikido in the review of #98
+- **weather, METAR**: the redirect restriction that #94 introduced for the hydrometric documents now applies to every request: weather observations, forecast bulletins, air quality, sky brightness and the setup lists of the ARPAV REST API, and the METAR reports and aerodrome search on aviationweather.gov. Redirects are followed by hand (`allow_redirects=False`), at most 5 hops, and every hop must keep scheme https, no userinfo and the host and port of the base URL of that kind of request (`api.arpa.veneto.it`, `meteo.arpa.veneto.it` for the hydrometric XML, `aviationweather.gov`); a redirect anywhere else is handled like any other failed request and the other host is never contacted. The check lives in one shared helper, `get_within_origins` in `http_limits.py`, and a test fails if a request bypasses it. As for the hydrometric documents, the 30 s timeout applies to each hop. Reported by Aikido in the review of #98 (#107)
+
+### :gem: Quality
+- **release**: a manual dry run of the publication gate (`gate-proof` job in `release.yml`, run with `workflow_dispatch` on a branch) evaluates the condition of the release job (security, quality tier and tests; without the tag and changelog clauses) and publishes, signs and uploads nothing; a test keeps the two conditions identical. It is the tool for gap G6, showing that a failing security gate blocks publication (#99)
 
 ### :wrench: Chores
-- **release**: record 0.16.2 (Silver) in `[tool.arpav_meteo_idro.released]`; roadmap and release evidence updated for 0.16.2, and #98, #99 and #100 moved to 0.16.3
+- **ci**: the pinned `softprops/action-gh-release` carries its exact version comment (`v3.0.4`) instead of `v3`, which moved to v3.0.5 and made zizmor fail; the pinned commit is unchanged (#106)
+- **release**: record 0.16.2 (Silver) in `[tool.arpav_meteo_idro.released]`; roadmap and release evidence updated for 0.16.2, and #98, #99 and #100 moved to 0.16.3 (#105)
 
 ### :memo: Documentation
-- **security docs**: the security requirements, risk assessment, evidence register and OWASP mapping now record the weather and METAR back-off and the limit of 3 concurrent requests (requirement SR-8, gap G2) as implemented, and state that the daily brightness archive and the aerodrome search of the setup are outside that limit by choice; the OWASP mapping also records the redirect restriction of every request as met (A10, SR-18; #94, #107)
-- **README**: opens with what the integration does, a screenshot of the Bacchiglione example dashboard, the main features for rivers and weather, how the project is built to be trusted, and a quick start with the My Home Assistant buttons; the quality section now says Silver instead of the old Bronze target
+- **security docs**: the security requirements, risk assessment, evidence register and OWASP mapping now record the weather and METAR back-off and the limit of 3 concurrent requests (requirement SR-8, gap G2) as implemented, and state that the daily brightness archive and the aerodrome search of the setup are outside that limit by choice; the OWASP mapping also records the redirect restriction of every request as met (A10, SR-18; #94, #107) (#100)
+- **README**: opens with what the integration does, a screenshot of the Bacchiglione example dashboard, the main features for rivers and weather, how the project is built to be trusted, and a quick start with the My Home Assistant buttons; the quality section now says Silver instead of the old Bronze target (#98)
 
 ## [0.16.2] - 2026-11-29
 ### :rocket: Features and enhancements
