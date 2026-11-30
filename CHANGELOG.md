@@ -1,4 +1,7 @@
 ## [Unreleased]
+### :wrench: Chores
+- **release**: record 0.16.1 and 0.16.3 (Silver) in `[tool.arpav_meteo_idro.released]`; 0.16.1 had been left out because its post-release step was folded into the 0.16.2 one, which added only 0.16.2. A test now fails when a stable version of the changelog, other than the newest, is missing from that list. Release evidence for 0.16.1 and 0.16.3 added to the evidence register (#112)
+
 ### :memo: Documentation
 - **security docs**: the links of the OWASP mapping to lines of `release.yml` point to the right steps again (they had drifted, then moved by the `gate-proof` job of #99), and the risk assessment describes the G6 negative test with that job, which needs no tag
 - **README**: reorganised for users: after the overview and the quick start come a gallery of the example dashboards with thumbnails, then short Rivers, Weather, Automations, Actions and Help sections; the reference material moved, unchanged, to `docs/rivers.md`, `docs/weather.md` and `docs/automations.md`, and the examples have their own page, `examples/README.md`, with pictures, what each view needs and how to add it
