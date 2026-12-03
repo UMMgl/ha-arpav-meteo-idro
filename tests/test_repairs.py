@@ -73,7 +73,8 @@ def _issues(hass, kind=None):
 
 
 async def _setup(hass, freezer, at=NOW, **options):
-    freezer.move_to(at)
+    if at is not None:
+        freezer.move_to(at)
     entry = _entry(**options)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -387,7 +388,9 @@ async def test_fix_flow_of_a_missing_entry_or_station(enable_custom_integrations
 async def test_fix_flow_through_the_repairs_api(enable_custom_integrations, hass, hass_client, arpav, freezer):
     """The Repairs dashboard drives the same flow over HTTP; the issue is deleted at the end."""
     assert await async_setup_component(hass, "repairs", {})
-    entry = await _setup(hass, freezer, at=NOW + THRESHOLD + timedelta(hours=1))
+    # the clock is not moved: the access token of the client would not be valid yet.
+    # The fixtures are weeks old, so the stations are silent anyway.
+    entry = await _setup(hass, freezer, at=None)
     issue_id = repairs.hydro_issue_id(repairs.ISSUE_HYDRO_SILENT, entry.entry_id, "334")
     client = await hass_client()
 
