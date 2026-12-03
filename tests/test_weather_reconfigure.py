@@ -209,6 +209,23 @@ async def test_station_shared_before_the_rule_can_still_change_zone(enable_custo
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
 
 
+async def test_shared_station_entry_can_change_only_the_municipality(enable_custom_integrations, hass, arpav_lists):
+    """The same station and zone, another municipality: allowed for an entry that shares its station."""
+    entry = _entry(hass)
+    MockConfigEntry(domain=DOMAIN, unique_id="z2_s1", data={"station_id": "s1"}).add_to_hass(hass)
+    result = await _walk(hass, entry, "c2", "z1", "s1")
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["comune_id"] == "c2" and entry.unique_id == "z1_s1"
+
+
+async def test_an_entry_waiting_to_retry_is_reloaded(enable_custom_integrations, hass, arpav_lists, scheduled_reload):
+    """A silent station leaves the entry in SETUP_RETRY: reconfiguring it sets it up again."""
+    entry = _entry(hass)
+    entry.mock_state(hass, config_entries.ConfigEntryState.SETUP_RETRY)
+    await _walk(hass, entry, "c1", "z1", "s2")
+    scheduled_reload.assert_called_once_with(entry.entry_id)
+
+
 async def test_target_owned_by_another_entry_aborts(enable_custom_integrations, hass, arpav_lists):
     """Zone and station of another entry cannot be taken over."""
     entry = _entry(hass)
