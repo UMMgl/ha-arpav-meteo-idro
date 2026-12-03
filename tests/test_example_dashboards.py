@@ -175,13 +175,20 @@ def test_y_axis_option_selects_where_the_scale_is_shown(generator, mode, row, st
         assert {span for span, _ in flags} >= {"24h", "72h"}
 
 
-def test_y_axis_option_rejects_unknown_modes():
-    """An unknown mode stops the command line instead of silently hiding the scale."""
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [(["--y-axis", "sideways"], "--y-axis"), (["--y-axis"], "--y-axis: a value is required"),
+     (["--y-axis", "--full"], "--y-axis: a value is required"), (["--lang", "fr"], "--lang"),
+     (["--lang"], "--lang: a value is required"), (["--chart-max"], "--chart-max: a value is required")],
+)
+def test_bad_command_line_options_stop_with_a_usage_message(args, message):
+    """A missing or unknown value stops the command line with a message, not a traceback."""
     import subprocess
 
     result = subprocess.run(
-        [sys.executable, str(EXAMPLES / "generate_hydro_dashboard.py"), "--y-axis", "sideways"],
+        [sys.executable, str(EXAMPLES / "generate_hydro_dashboard.py"), *args],
         capture_output=True, text=True, check=False,
     )
     assert result.returncode != 0
-    assert "--y-axis" in result.stderr
+    assert message in result.stderr
+    assert "Traceback" not in result.stderr
