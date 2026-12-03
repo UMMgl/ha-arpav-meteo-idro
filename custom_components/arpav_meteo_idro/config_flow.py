@@ -196,6 +196,16 @@ async def fetch_stations_air(hass, cod_parametro):
         return id_to_name, stations
 
 
+# the states in which an entry is not running and has no update listener to reload it
+_IDLE_STATES = (
+    ConfigEntryState.NOT_LOADED,
+    ConfigEntryState.SETUP_RETRY,
+    ConfigEntryState.SETUP_ERROR,
+    ConfigEntryState.MIGRATION_ERROR,
+    ConfigEntryState.FAILED_UNLOAD,
+)
+
+
 def async_migrate_entity_unique_ids(hass, entry, old, new):
     """Move the entities of a weather entry to the unique IDs of its new station.
 
@@ -473,11 +483,13 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
         )
         # the entry reloads from its own update listener (the options listener), once, and
         # only when something changed: async_update_reload_and_abort would reload it twice
+        # an entry that is not running (for instance waiting to retry a silent station) has
+        # no listener: it is set up again explicitly. The state is read before the update,
+        # because the listener starts unloading the entry as soon as it is called.
+        idle = entry.state in _IDLE_STATES and entry.disabled_by is None
         changed = self.hass.config_entries.async_update_entry(
             entry, unique_id=unique_id, title=title, data={**entry.data, **data})
-        if changed and entry.state is not ConfigEntryState.LOADED and entry.disabled_by is None:
-            # not running (for instance waiting to retry a silent station): no listener will
-            # reload it, so set it up again now with the new location
+        if changed and idle:
             self.hass.config_entries.async_schedule_reload(entry.entry_id)
         return self.async_abort(reason="reconfigure_successful")
 
