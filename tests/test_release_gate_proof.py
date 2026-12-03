@@ -87,9 +87,12 @@ def test_release_workflow_can_be_run_by_hand():
 
 
 def test_security_gate_always_runs():
-    """A condition on the security job could skip it and make the dry run always skip too.
+    """A condition or a dependency on the security job could skip it, and the dry run with it.
 
     A negative proof is read as: ``security`` ends in ``failure`` (not ``skipped``) and
     ``gate-proof`` is ``skipped``, with a green control run on the same base commit.
     """
-    assert "if" not in load_jobs()["security"]
+    security = load_jobs()["security"]
+    assert "if" not in security
+    # a failed job in ``needs`` would skip the security gate just as well
+    assert "needs" not in security
