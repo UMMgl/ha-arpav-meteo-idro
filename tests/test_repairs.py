@@ -540,8 +540,11 @@ async def test_weather_issue_after_a_network_error_without_a_success_in_between(
     await hass.async_block_till_done()
     assert _weather_issue(hass, entry) is not None
 
+    # the failures put the update in back-off: let the recovery through
+    coordinator._weather_backoff.record_success()
     api.routes[WEATHER_ROUTE] = healthy
     await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is True
     assert _weather_issue(hass, entry) is None
 
     # unloading cancels the timer: nothing evaluates a stopped entry
