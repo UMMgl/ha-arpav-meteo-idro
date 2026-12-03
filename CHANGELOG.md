@@ -1,4 +1,7 @@
 ## [Unreleased]
+### :rocket: Features and enhancements
+- **hydro, repairs**: a Repairs issue (warning) tells you when a selected hydrometric station stops publishing (its file holds no valid level, or the newest valid sample is older than 72 hours; never while ARPAV is unreachable) or is no longer in the ARPAV registry (read once a day with its own timer, whatever the history archive option, and believed only when it still lists stations of the river). Both can be fixed from the Repairs page by removing the station from the entry (not the only one of an entry: the repair explains to delete or reconfigure it); the issues are deleted when the data come back, when the station is deselected and when the entry is removed. First part of the `repair-issues` Gold rule (#125, #6)
+
 ### :memo: Documentation
 - **security docs**: the links of the OWASP mapping to lines of `release.yml` point to the right steps again (they had drifted, then moved by the `gate-proof` job of #99), and the risk assessment describes the G6 negative test with that job, which needs no tag
 - **README**: reorganised for users: after the overview and the quick start come a gallery of the example dashboards with thumbnails, then short Rivers, Weather, Automations, Actions and Help sections; the reference material moved, unchanged, to `docs/rivers.md`, `docs/weather.md` and `docs/automations.md`, and the examples have their own page, `examples/README.md`, with pictures, what each view needs and how to add it

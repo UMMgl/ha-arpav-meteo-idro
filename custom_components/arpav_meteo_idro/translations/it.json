@@ -269,5 +269,55 @@
         "wrong_entry_type": {
             "message": "La configurazione {entry_id} non supporta questa azione."
         }
+    },
+    "issues": {
+        "hydro_station_silent": {
+            "title": "La stazione {station} non pubblica più",
+            "description": "ARPAV non pubblica un livello idrometrico valido per **{station}** ({river}) dal {last_seen}. I sensori della stazione mostrano l'ultimo valore come non aggiornato. Se la stazione è fuori servizio in modo definitivo, rimuovila da questa voce; altrimenti ignora la segnalazione: scomparirà al ritorno dei dati.",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Rimuovi {station} da {river}",
+                        "description": "La stazione verrà rimossa da questa voce, insieme al suo dispositivo e alle sue entità, e la voce verrà ricaricata. Seleziona **Invia** per confermare. Per aggiungerla di nuovo usa **Configura** sull'integrazione."
+                    }
+                },
+                "abort": {
+                    "last_station": "{station} è l'unica stazione di questa voce e non può essere rimossa da qui. Elimina la voce da **Impostazioni → Dispositivi e servizi**, oppure riconfigurala per seguire un altro fiume.",
+                    "entry_not_found": "Questa voce non esiste più."
+                }
+            }
+        },
+        "hydro_station_no_samples": {
+            "title": "La stazione {station} non pubblica un livello valido",
+            "description": "Il file ARPAV di **{station}** ({river}) non contiene alcun livello idrometrico valido negli ultimi giorni (è vuoto, manca la serie del livello o contiene solo valori non disponibili). Se la stazione è fuori servizio in modo definitivo, rimuovila da questa voce; altrimenti ignora la segnalazione: scomparirà al ritorno dei dati.",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Rimuovi {station} da {river}",
+                        "description": "La stazione verrà rimossa da questa voce, insieme al suo dispositivo e alle sue entità, e la voce verrà ricaricata. Seleziona **Invia** per confermare. Per aggiungerla di nuovo usa **Configura** sull'integrazione."
+                    }
+                },
+                "abort": {
+                    "last_station": "{station} è l'unica stazione di questa voce e non può essere rimossa da qui. Elimina la voce da **Impostazioni → Dispositivi e servizi**, oppure riconfigurala per seguire un altro fiume.",
+                    "entry_not_found": "Questa voce non esiste più."
+                }
+            }
+        },
+        "hydro_station_removed": {
+            "title": "La stazione {station} non è più nel registro ARPAV",
+            "description": "**{station}** ({river}) non è più nel registro ARPAV delle stazioni idrometriche, che Home Assistant legge una volta al giorno. La stazione potrebbe essere stata rinominata o dismessa. Rimuovila da questa voce, oppure ignora la segnalazione se prevedi che ritorni: scomparirà quando la stazione sarà di nuovo nell'elenco.",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Rimuovi {station} da {river}",
+                        "description": "La stazione verrà rimossa da questa voce, insieme al suo dispositivo e alle sue entità, e la voce verrà ricaricata. Seleziona **Invia** per confermare. Per aggiungerla di nuovo usa **Configura** sull'integrazione."
+                    }
+                },
+                "abort": {
+                    "last_station": "{station} è l'unica stazione di questa voce e non può essere rimossa da qui. Elimina la voce da **Impostazioni → Dispositivi e servizi**, oppure riconfigurala per seguire un altro fiume.",
+                    "entry_not_found": "Questa voce non esiste più."
+                }
+            }
+        }
     }
 }

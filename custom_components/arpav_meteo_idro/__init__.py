@@ -25,6 +25,7 @@ from .const import (
 )
 from .hydro_coordinator import HydroCoordinator
 from .hydro_statistics import async_import_hydro_history
+from .repairs import async_delete_entry_issues, async_setup_hydro_repairs
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -109,6 +110,7 @@ async def _async_setup_hydro_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
 
     await hass.config_entries.async_forward_entry_setups(entry, HYDRO_PLATFORMS)
     _async_remove_stale_hydro_devices(hass, entry, coordinator)
+    async_setup_hydro_repairs(hass, entry, coordinator)
 
     if entry.options.get(CONF_HYDRO_ARCHIVE, True):
         _async_schedule_hydro_archive(hass, entry, coordinator)
@@ -201,6 +203,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
     """Unload ARPA Veneto Weather config entry."""
     # the listeners registered with async_on_unload are removed by Home Assistant
     return await hass.config_entries.async_unload_platforms(entry, _platforms(entry))
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Delete the Repairs issues of an entry that is being removed."""
+    async_delete_entry_issues(hass, entry)
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
