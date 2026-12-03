@@ -101,10 +101,10 @@ async def _refresh(hass, entry, freezer, at):
     await hass.async_block_till_done()
 
 
-async def _check_registry(hass, freezer):
-    """Let the daily registry timer fire."""
-    due = (dt_util.now() + timedelta(days=1)).replace(
-        hour=repairs.REGISTRY_CHECK_HOUR, minute=repairs.REGISTRY_CHECK_MINUTE, second=0, microsecond=0)
+async def _check_registry(hass, freezer, entry):
+    """Let the daily registry timer of the entry fire."""
+    hour, minute, second = repairs.registry_check_time(entry.entry_id)
+    due = (dt_util.now() + timedelta(days=1)).replace(hour=hour, minute=minute, second=second, microsecond=0)
     freezer.move_to(due)
     async_fire_time_changed(hass, due)
     await hass.async_block_till_done()
@@ -138,7 +138,8 @@ async def test_issue_after_the_threshold_and_deleted_on_recovery(enable_custom_i
     assert issue.translation_placeholders["river"] == "Bacchiglione"
     assert "last_seen" in issue.translation_placeholders
     assert issue.learn_more_url == hydro.station_url("0333.xml", "333")
-    assert issue.data == {"entry_id": entry.entry_id, "station_id": "333"}
+    assert issue.data == {"entry_id": entry.entry_id, "station_id": "333",
+                          "last_seen": issue.translation_placeholders["last_seen"]}
 
     # a recent sample (the clock goes back to where the file is current) clears it
     await _refresh(hass, entry, freezer, NOW)
@@ -225,7 +226,7 @@ async def test_registry_check_runs_once_a_day_with_the_history_archive_off(
     assert _issues(hass, repairs.ISSUE_HYDRO_REMOVED) == set()
 
     _serve(arpav, registry=_registry_without(lambda block: b"<IDSTAZ>333</IDSTAZ>" not in block))
-    await _check_registry(hass, freezer)
+    await _check_registry(hass, freezer, entry)
     issue = _issue(hass, repairs.ISSUE_HYDRO_REMOVED, entry, "333")
     assert issue is not None
     assert issue.is_fixable is True
@@ -235,7 +236,7 @@ async def test_registry_check_runs_once_a_day_with_the_history_archive_off(
     assert _issues(hass, repairs.ISSUE_HYDRO_REMOVED) == {issue.issue_id}
 
     _serve(arpav)
-    await _check_registry(hass, freezer)
+    await _check_registry(hass, freezer, entry)
     assert _issues(hass, repairs.ISSUE_HYDRO_REMOVED) == set()
 
 
@@ -251,7 +252,7 @@ async def test_no_removed_issue_when_the_registry_says_nothing(
     """A registry that cannot be read, or lists nothing of the river, is not believed."""
     entry = await _setup(hass, freezer)
     _serve(arpav, registry=registry)
-    await _check_registry(hass, freezer)
+    await _check_registry(hass, freezer, entry)
     assert _issue(hass, repairs.ISSUE_HYDRO_REMOVED, entry, "333") is None
     assert _issues(hass, repairs.ISSUE_HYDRO_REMOVED) == set()
 
@@ -264,7 +265,7 @@ async def test_issues_go_when_the_station_is_deselected(enable_custom_integratio
     """Both kinds of issue of a deselected station are deleted when the entry reloads."""
     entry = await _setup(hass, freezer, at=NOW + THRESHOLD + timedelta(hours=1))
     _serve(arpav, registry=_registry_without(lambda block: b"<IDSTAZ>333</IDSTAZ>" not in block))
-    await _check_registry(hass, freezer)
+    await _check_registry(hass, freezer, entry)
     assert _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "333") is not None
     assert _issue(hass, repairs.ISSUE_HYDRO_REMOVED, entry, "333") is not None
     assert _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "334") is not None
@@ -283,7 +284,7 @@ async def test_issues_go_when_the_entry_is_removed(enable_custom_integrations, h
     """Removing the entry deletes every issue it raised."""
     entry = await _setup(hass, freezer, at=NOW + THRESHOLD + timedelta(hours=1))
     _serve(arpav, registry=_registry_without(lambda block: b"<IDSTAZ>287</IDSTAZ>" not in block))
-    await _check_registry(hass, freezer)
+    await _check_registry(hass, freezer, entry)
     assert _issue(hass, repairs.ISSUE_HYDRO_REMOVED, entry, "287") is not None
     assert _issues(hass)
 
@@ -312,12 +313,16 @@ async def test_fix_flow_removes_the_station_and_reloads(enable_custom_integratio
         **{CONF_HYDRO_AXIS_CEILING: {"333": 6.0, "334": 5.0}})
     issue_id = repairs.hydro_issue_id(repairs.ISSUE_HYDRO_SILENT, entry.entry_id, "333")
     coordinator = entry.runtime_data.coordinator
+    issue_data = ir.async_get(hass).async_get_issue(DOMAIN, issue_id).data
 
     flow = await _flow(hass, issue_id)
     form = await flow.async_step_init()
     assert form["type"] is FlowResultType.FORM
     assert form["step_id"] == "confirm"
-    assert form["description_placeholders"] == {"station": "Bacchiglione a Vicenza", "river": "Bacchiglione"}
+    assert form["description_placeholders"] == {
+        "station": "Bacchiglione a Vicenza", "river": "Bacchiglione",
+        "last_seen": issue_data["last_seen"]}
+    assert issue_data["last_seen"]
     # nothing changes until the user confirms
     assert [m["id"] for m in entry.options[CONF_HYDRO_STATIONS]] == ["333", "334", "287"]
 
@@ -337,7 +342,7 @@ async def test_fix_flow_of_a_removed_station_without_ceilings(enable_custom_inte
     """The removed-station issue uses the same flow; options without ceilings stay without."""
     entry = await _setup(hass, freezer)
     _serve(arpav, registry=_registry_without(lambda block: b"<IDSTAZ>287</IDSTAZ>" not in block))
-    await _check_registry(hass, freezer)
+    await _check_registry(hass, freezer, entry)
     issue_id = repairs.hydro_issue_id(repairs.ISSUE_HYDRO_REMOVED, entry.entry_id, "287")
 
     flow = await _flow(hass, issue_id)
@@ -455,7 +460,7 @@ async def test_weather_issue_when_the_station_has_no_data(enable_custom_integrat
     assert issue.is_fixable is False
     assert issue.severity is ir.IssueSeverity.WARNING
     assert issue.translation_key == repairs.ISSUE_WEATHER_SILENT
-    assert issue.translation_placeholders == {"station": "Legnaro", "comune": "Padova (Pd)"}
+    assert issue.translation_placeholders == {"station": "Legnaro"}
 
     api.routes[WEATHER_ROUTE] = healthy
     await _weather_refresh(hass, entry)
@@ -512,6 +517,41 @@ async def test_weather_issue_is_not_raised_by_network_errors(enable_custom_integ
     assert _weather_issue(hass, entry) is None
 
 
+async def test_weather_issue_after_a_network_error_without_a_success_in_between(
+    enable_custom_integrations, hass, api,  # noqa: F811
+):
+    """Home Assistant does not notify consecutive failures: the periodic evaluation still raises the issue."""
+    entry = await _weather_setup(hass)
+    coordinator = entry.runtime_data.coordinator
+    healthy = api.routes[WEATHER_ROUTE]
+
+    api.routes[WEATHER_ROUTE] = aiohttp.ClientError("down")
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is False
+    assert _weather_issue(hass, entry) is None
+
+    # the station now answers, but without rows; no success happened in between
+    api.routes[WEATHER_ROUTE] = {"data": []}
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is False
+    assert coordinator.last_exception.translation_key == "no_station_data"
+
+    async_fire_time_changed(hass, dt_util.utcnow() + repairs.WEATHER_REEVALUATE_INTERVAL + timedelta(seconds=1))
+    await hass.async_block_till_done()
+    assert _weather_issue(hass, entry) is not None
+
+    api.routes[WEATHER_ROUTE] = healthy
+    await _weather_refresh(hass, entry)
+    assert _weather_issue(hass, entry) is None
+
+    # unloading cancels the timer: nothing evaluates a stopped entry
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    api.routes[WEATHER_ROUTE] = {"data": []}
+    async_fire_time_changed(hass, dt_util.utcnow() + 2 * repairs.WEATHER_REEVALUATE_INTERVAL)
+    await hass.async_block_till_done()
+    assert _weather_issue(hass, entry) is None
+
+
 async def test_weather_issue_while_the_first_setup_is_retried(enable_custom_integrations, hass, api):  # noqa: F811
     """A silent station never gets past the first refresh: the issue is there while Home Assistant retries."""
     api.routes[WEATHER_ROUTE] = {"data": []}
@@ -565,3 +605,14 @@ def test_newest_observation_only_counts_the_station_rows():
     assert repairs._newest_observation({"sources": {**ignored, "ok": station}}).hour == 10
     assert repairs._newest_observation({}) is None
     assert repairs._newest_observation(None) is None
+
+
+def test_registry_check_times_are_spread_and_stable():
+    """Each entry reads the registry at its own stable second, within the window after the base time."""
+    times = {repairs.registry_check_time(f"entry{index}") for index in range(200)}
+    assert len(times) > 100
+    for hour, minute, second in times:
+        assert hour == repairs.REGISTRY_CHECK_HOUR
+        assert repairs.REGISTRY_CHECK_MINUTE <= minute < 60
+        assert 0 <= second < 60
+    assert repairs.registry_check_time("abc") == repairs.registry_check_time("abc")

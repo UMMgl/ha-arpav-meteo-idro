@@ -28,6 +28,7 @@ municipality and a timestamp.
 from __future__ import annotations
 
 import logging
+import zlib
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
@@ -37,7 +38,7 @@ from homeassistant.components.repairs import RepairsFlow
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -66,6 +67,16 @@ REPAIR_SILENT_HOURS = 72
 # exists when the option is on)
 REGISTRY_CHECK_HOUR = 4
 REGISTRY_CHECK_MINUTE = 40
+# each entry reads the registry at its own stable offset (up to this many seconds
+# after the base time), so that N entries do not send N requests in the same second
+REGISTRY_CHECK_SPREAD_SECONDS = 1200
+
+
+def registry_check_time(entry_id: str) -> tuple[int, int, int]:
+    """Return the (hour, minute, second) of the daily registry read of an entry."""
+    offset = zlib.crc32(entry_id.encode()) % REGISTRY_CHECK_SPREAD_SECONDS
+    minutes, seconds = divmod(offset, 60)
+    return REGISTRY_CHECK_HOUR, REGISTRY_CHECK_MINUTE + minutes, seconds
 
 ISSUE_HYDRO_SILENT = "hydro_station_silent"
 ISSUE_HYDRO_REMOVED = "hydro_station_removed"
@@ -74,6 +85,10 @@ HYDRO_ISSUE_PREFIXES = (ISSUE_HYDRO_SILENT, ISSUE_HYDRO_REMOVED)
 # a weather station publishes every few minutes: a day without news is abnormal
 WEATHER_SILENT_HOURS = 24
 ISSUE_WEATHER_SILENT = "weather_station_silent"
+# Home Assistant does not notify the listeners of two consecutive failures, so a
+# station that turns from a network error into no data would never be noticed:
+# the issue is also evaluated on a timer (no request, only what is in memory)
+WEATHER_REEVALUATE_INTERVAL = timedelta(minutes=5)
 # the translation key of the coordinator failure raised when the station has no data
 NO_STATION_DATA = "no_station_data"
 
@@ -128,8 +143,11 @@ def _async_delete_deselected_issues(
                 ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
-def _issue_data(entry: ConfigEntry, station_id: str) -> dict[str, str | int | float | None]:
-    return {"entry_id": entry.entry_id, "station_id": station_id}
+def _issue_data(
+    entry: ConfigEntry, station_id: str, last_seen: str | None = None,
+) -> dict[str, str | int | float | None]:
+    """Return what the fix flow needs: the entry, the station and the text of the issue."""
+    return {"entry_id": entry.entry_id, "station_id": station_id, "last_seen": last_seen}
 
 
 def _placeholders(entry: ConfigEntry, meta: dict) -> dict[str, str]:
@@ -169,7 +187,7 @@ def _async_evaluate_silent(
         translation_key=translation_key,
         translation_placeholders=placeholders,
         learn_more_url=hydro.station_url(meta.get("link"), meta["id"]),
-        data=_issue_data(entry, meta["id"]),
+        data=_issue_data(entry, meta["id"], placeholders.get("last_seen")),
     )
 
 
@@ -234,8 +252,9 @@ def async_setup_hydro_repairs(
     async def _check_registry(_now=None) -> None:
         await async_check_registry(hass, entry, coordinator)
 
+    hour, minute, second = registry_check_time(entry.entry_id)
     entry.async_on_unload(async_track_time_change(
-        hass, _check_registry, hour=REGISTRY_CHECK_HOUR, minute=REGISTRY_CHECK_MINUTE, second=0))
+        hass, _check_registry, hour=hour, minute=minute, second=second))
 
 
 def _newest_observation(data: dict | None) -> datetime | None:
@@ -278,8 +297,7 @@ def async_evaluate_weather(
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_WEATHER_SILENT,
         translation_placeholders={
-            "station": entry.data.get("station_name") or str(entry.data.get("station_id")),
-            "comune": entry.data.get("comune_name") or ""},
+            "station": entry.data.get("station_name") or str(entry.data.get("station_id"))},
     )
 
 
@@ -293,17 +311,23 @@ def async_setup_weather_repairs(
     def _updated() -> None:
         async_evaluate_weather(hass, entry, coordinator)
 
+    @callback
+    def _tick(_now: datetime) -> None:
+        async_evaluate_weather(hass, entry, coordinator)
+
     async_evaluate_weather(hass, entry, coordinator)
     entry.async_on_unload(coordinator.async_add_listener(_updated))
+    entry.async_on_unload(async_track_time_interval(hass, _tick, WEATHER_REEVALUATE_INTERVAL))
 
 
 class HydroStationRemoveFlow(RepairsFlow):
     """Remove a station from its hydrometric entry."""
 
-    def __init__(self, entry_id: str, station_id: str) -> None:
-        """Remember what to remove."""
+    def __init__(self, entry_id: str, station_id: str, last_seen: str | None = None) -> None:
+        """Remember what to remove, and the text the issue showed."""
         self._entry_id = entry_id
         self._station_id = station_id
+        self._last_seen = last_seen or ""
 
     async def async_step_init(
         self, user_input: dict[str, str] | None = None,
@@ -330,8 +354,9 @@ class HydroStationRemoveFlow(RepairsFlow):
             meta = next((m for m in stations if station_key(m["id"]) == key), None)
             return self.async_show_form(
                 step_id="confirm",
-                description_placeholders=_placeholders(
-                    entry, meta or {"id": self._station_id}),
+                description_placeholders={
+                    **_placeholders(entry, meta or {"id": self._station_id}),
+                    "last_seen": self._last_seen},
             )
 
         options = {**entry.options, CONF_HYDRO_STATIONS: remaining}
@@ -352,4 +377,5 @@ async def async_create_fix_flow(
     """Create the fix flow of a hydrometric station issue."""
     if not data or not data.get("entry_id") or not data.get("station_id"):
         raise ValueError(f"The issue {issue_id} has no station to fix")
-    return HydroStationRemoveFlow(str(data["entry_id"]), str(data["station_id"]))
+    return HydroStationRemoveFlow(
+        str(data["entry_id"]), str(data["station_id"]), data.get("last_seen") or None)

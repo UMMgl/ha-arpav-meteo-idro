@@ -318,7 +318,7 @@
         },
         "weather_station_silent": {
             "title": "La stazione meteo {station} non pubblica più",
-            "description": "La stazione meteo ARPAV **{station}** (usata per {comune}) non ha restituito osservazioni, oppure la sua osservazione più recente ha più di 24 ore. L'entità meteo e i sensori di questa voce non sono disponibili o mostrano valori vecchi finché i dati non tornano. Se la stazione è fuori servizio in modo definitivo, apri il menu della voce (⋮) e usa **Riconfigura** per scegliere un'altra stazione, oppure elimina la voce. Altrimenti ignora la segnalazione: scomparirà quando la stazione tornerà a pubblicare."
+            "description": "La stazione meteo ARPAV **{station}** non ha restituito osservazioni, oppure la sua osservazione più recente ha più di 24 ore. L'entità meteo e i sensori di questa voce non sono disponibili o mostrano valori vecchi finché i dati non tornano. Se la stazione è fuori servizio in modo definitivo, apri il menu della voce (⋮) e usa **Riconfigura** per scegliere un'altra stazione, oppure elimina la voce. Altrimenti ignora la segnalazione: scomparirà quando la stazione tornerà a pubblicare."
         }
     }
 }
