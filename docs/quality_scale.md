@@ -85,7 +85,7 @@ change, new installations only), entity-translations, exception-translations,
 icon-translations, stale-devices (devices of deselected stations are removed when the entry
 reloads, and can be deleted by hand). ➖ discovery, discovery-update-info,
 docs-supported-devices, dynamic-devices.
-To do: reconfiguration-flow, repair-issues (e.g. a station that stops publishing).
+To do: reconfiguration-flow (weather entries can be reconfigured; hydrometric entries follow), repair-issues (e.g. a station that stops publishing).
 
 ## Platinum
 

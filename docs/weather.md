@@ -5,7 +5,7 @@
 
 A weather location gives a Home Assistant `weather` entity with current conditions from an ARPAV station and the twice-daily forecast of its zone, plus one sensor per value the station measures.
 
-**Contents:** [Setup](#setup) · [Preferences](#preferences) · [Current condition](#compute-the-current-weather-condition) · [METAR](#additional-observations) · [Data provenance](#data-provenance) · [Sky brightness archive](#archive-of-the-night-sky-brightness) · [Raw data](#expose-raw-data)
+**Contents:** [Setup](#setup) · [Reconfigure](#reconfigure) · [Preferences](#preferences) · [Current condition](#compute-the-current-weather-condition) · [METAR](#additional-observations) · [Data provenance](#data-provenance) · [Sky brightness archive](#archive-of-the-night-sky-brightness) · [Raw data](#expose-raw-data)
 
 ## Setup
 
@@ -29,6 +29,17 @@ For a **Weather location**, the setup wizard asks for:
 
 > [!TIP]
 You can configure multiple instances of the Integration, so properly name them to avoid confusion.
+
+## Reconfigure
+
+To move a location to another municipality, forecast zone or weather station without deleting it, open *Settings → Devices & services → ARPAV Meteo e Idro*, use the **⋮** menu of the location and choose **Reconfigure**. The three steps of the setup are shown again with the current values preselected; the options (sky condition sources, METAR aerodrome, air quality, thresholds) are left as they are.
+
+- **Entities are kept.** Their `entity_id` values do not change (they keep the slug of the old station), so dashboards, automations and scripts keep working; the displayed names follow the new station. Only the internal unique IDs, which contain the station and the municipality, are renamed, and the location is reloaded once.
+- **History mixes the two stations.** The history of an entity continues on the same entity, so it holds the readings of the old station and then those of the new one. The `station_id` attribute tells them apart. An entry whose station is in use by another entry from before this rule can still change its municipality or zone, but not move to a station that another entry uses.
+- **Check the METAR aerodrome.** The aerodromes in the options are listed by distance from the station: after changing the station the one you chose may no longer be the nearest.
+- **One station, one location.** A station can belong to one location only: the setup and the reconfiguration refuse a station that another location already uses (`station_in_use`), and a combination of zone and station that already exists is refused as well. Locations created before this rule that already share a station are left as they are.
+- **Hydrometric entries** cannot be reconfigured yet.
+- If ARPAV cannot be reached, the reconfiguration stops with *Unable to connect* and nothing changes.
 
 ## Preferences
 
