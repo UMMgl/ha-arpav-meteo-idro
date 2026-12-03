@@ -1,4 +1,7 @@
 ## [Unreleased]
+### :rocket: Features and enhancements
+- **examples**: new view, in English and Italian, with the wind of the ARPAV weather station Chioggia - Sant'Anna (station code 300000114): wind speed, direction and a 24-hour history graph, from the sensors of a weather entry for that station. The page of the examples gives the station coordinates and its straight-line distance from the Bacchiglione gauges, says that the entity IDs in the file are examples to replace with yours, and that it is a land station, not a lagoon or sea-level measurement, with no claim about its position relative to the river mouth (#131)
+
 ### :memo: Documentation
 - **security docs**: the links of the OWASP mapping to lines of `release.yml` point to the right steps again (they had drifted, then moved by the `gate-proof` job of #99), and the risk assessment describes the G6 negative test with that job, which needs no tag
 - **README**: reorganised for users: after the overview and the quick start come a gallery of the example dashboards with thumbnails, then short Rivers, Weather, Automations, Actions and Help sections; the reference material moved, unchanged, to `docs/rivers.md`, `docs/weather.md` and `docs/automations.md`, and the examples have their own page, `examples/README.md`, with pictures, what each view needs and how to add it

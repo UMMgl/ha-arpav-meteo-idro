@@ -129,3 +129,40 @@ def test_last_hour_is_drawn_from_the_samples_with_threshold_variants():
             value = re.search(r">= ([\d.]+)", series["name"]).group(1)
             assert f"p[1] >= {value} ? p[1] : null" in series["data_generator"]
             assert "transform" not in series
+
+
+WIND = {
+    "wind_downstream_bacchiglione.yaml": ("wind_speed_in_", "wind_bearing_in_"),
+    "wind_downstream_bacchiglione_it.yaml": ("velocita_vento_a_", "direzione_vento_a_"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(WIND))
+def test_wind_example_structure(name):
+    """The wind view loads, uses built-in cards and marks its entity IDs as examples to replace."""
+    text = read(name)
+    view = yaml.safe_load(text)
+    assert view["type"] == "sections" and view["path"] and view["title"]
+    cards = [c for c, _ in walk(view) if "type" in c and c["type"] != "sections"]
+    assert not [c for c in cards if str(c["type"]).startswith("custom:")]
+    assert {c["type"] for c in cards} >= {"heading", "tile", "history-graph", "markdown"}
+    speed, bearing = WIND[name]
+    entities = {c["entity"] for c, _ in walk(view) if isinstance(c.get("entity"), str)}
+    assert {e.split("sensor.arpa_veneto_weather_")[1].split("chioggia")[0] for e in entities} == {speed, bearing}
+    assert all(e.startswith("sensor.") and e.endswith("_chioggia_sant_anna_venezia") for e in entities)
+    # every line that names an entity ID says it is an example to replace
+    for line in text.splitlines():
+        if "sensor.arpa_veneto_weather_" in line:
+            assert "replace with yours" in line or "sostituisci con il tuo" in line
+    assert "300000114" in text
+    assert "visibility" not in text
+
+
+def test_wind_examples_do_not_claim_a_position_relative_to_the_mouth():
+    """The station position relative to the river mouth is not verified: only a negation is allowed."""
+    for name in WIND:
+        text = " ".join(read(name).split())
+        assert "300000114" in text
+        for claim in ("at the river mouth", "alla foce del Bacchiglione", "near the mouth of the Bacchiglione"):
+            assert claim not in text
+        assert "not a lagoon or sea-level measurement" in text or "non è una misura di livello della laguna" in text

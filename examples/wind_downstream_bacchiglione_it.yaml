@@ -1,0 +1,47 @@
+# Vento vicino alla foce: stazione meteo ARPAV "Chioggia - Sant'Anna"
+# (codice stazione 300000114, 45,146 N 12,276 E nell'elenco stazioni ARPAV).
+# È una stazione meteo a terra (vento a 10 m), NON una misura di livello della
+# laguna o del mare. Aggiungila prima come voce meteo (Impostazioni -> Dispositivi
+# e servizi -> Aggiungi integrazione -> ARPAV Meteo e Idro -> meteo, scegli il
+# comune di Chioggia e la stazione "Chioggia - Sant'Anna").
+#
+# I due ID entità qui sotto sono esempi: SOSTITUISCILI CON I TUOI. Trovali in
+# Impostazioni -> Dispositivi e servizi -> ARPAV Meteo e Idro -> la voce di
+# Chioggia (i nomi sono "Velocità vento a <stazione>" e "Direzione vento a
+# <stazione>"; in un'installazione in inglese "Wind speed in …" e "Wind bearing in …").
+# Solo schede integrate. Incollala come nuova vista, come gli altri esempi.
+title: Vento vicino alla foce
+path: vento-a-valle
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Vento a Chioggia - Sant'Anna
+        icon: mdi:weather-windy
+      - type: tile
+        entity: sensor.arpa_veneto_weather_velocita_vento_a_chioggia_sant_anna_venezia  # sostituisci con il tuo
+        name: Velocità del vento
+        icon: mdi:weather-windy
+        vertical: false
+      - type: tile
+        entity: sensor.arpa_veneto_weather_direzione_vento_a_chioggia_sant_anna_venezia  # sostituisci con il tuo
+        name: Vento da
+        icon: mdi:compass-outline
+        vertical: false
+      - type: history-graph
+        title: Velocità del vento, ultime 24 ore
+        hours_to_show: 24
+        entities:
+          - entity: sensor.arpa_veneto_weather_velocita_vento_a_chioggia_sant_anna_venezia  # sostituisci con il tuo
+            name: Velocità del vento
+      - type: markdown
+        content: >-
+          <small>Stazione meteo ARPAV **Chioggia - Sant'Anna** (codice 300000114,
+          45,146 N, 12,276 E), vento a 10 m. Da circa 30 a 76 km in linea d'aria
+          dagli idrometri del Bacchiglione della dashboard del fiume. È una
+          stazione a terra: non è una misura di livello della laguna o del mare e
+          non dice nulla sulla posizione della foce del fiume.<br>
+          _Fonte: ARPAV, dati automatici non validati, CC BY 4.0. Non è un
+          servizio di allerta._</small>
