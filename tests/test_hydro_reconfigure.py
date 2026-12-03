@@ -205,8 +205,8 @@ async def test_a_disabled_or_unchanged_entry_is_not_reloaded(
     scheduled_reload.assert_not_called()
 
 
-async def test_an_entry_waiting_to_retry_is_reloaded(  # noqa: F811
-        enable_custom_integrations, hass, arpav, scheduled_reload):
+async def test_an_entry_waiting_to_retry_is_reloaded(
+        enable_custom_integrations, hass, arpav, scheduled_reload):  # noqa: F811
     """A silent station leaves the entry in SETUP_RETRY: reconfiguring it sets it up again."""
     entry = _hydro_entry(hass)
     entry.mock_state(hass, config_entries.ConfigEntryState.SETUP_RETRY)
