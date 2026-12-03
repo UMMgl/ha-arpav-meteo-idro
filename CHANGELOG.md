@@ -1,5 +1,6 @@
 ## [Unreleased]
 ### :memo: Documentation
+- **examples**: a "Before you paste" section says that the river dashboards contain JavaScript (the `data_generator` of the ApexCharts card) that runs in the browser and must be reviewed like code, and that ApexCharts card and card-mod are third-party code the user must trust and keep updated; the README links to it. Closes gap G3 of the risk assessment (R6, R7) (#117)
 - **security docs**: the links of the OWASP mapping to lines of `release.yml` point to the right steps again (they had drifted, then moved by the `gate-proof` job of #99), and the risk assessment describes the G6 negative test with that job, which needs no tag
 - **README**: reorganised for users: after the overview and the quick start come a gallery of the example dashboards with thumbnails, then short Rivers, Weather, Automations, Actions and Help sections; the reference material moved, unchanged, to `docs/rivers.md`, `docs/weather.md` and `docs/automations.md`, and the examples have their own page, `examples/README.md`, with pictures, what each view needs and how to add it
 - **README**: the Credits section names Stefano Giraldo (@giraz82) for the Flow sensor of 0.16.2 (#76, #103)
