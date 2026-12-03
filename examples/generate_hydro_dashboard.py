@@ -2,13 +2,17 @@
 # Copyright (c) 2026 Gianluca Nardin (@UMMgl)
 """Generate example dashboard views for the hydrometric stations of a river.
 
-Usage: python generate_hydro_dashboard.py [--lang en|it] [--full] [--chart-max ID=m,...] > view.yaml
+Usage: python generate_hydro_dashboard.py [--lang en|it] [--full] [--chart-max ID=m,...]
+       [--y-axis all|no-row|off] > view.yaml
 
 * basic: table, 24-hour charts (every 10-minute sample, from the ``samples_24h``
   attribute of the level sensor) and 72-hour hourly Recorder means
 * --full: also legend, alert badges and a period selector (last 6 hours / day /
   week / month), which needs the helper of ``helpers_bacchiglione.yaml``
 * --lang: entity IDs as created by Home Assistant in that language
+* --y-axis: the vertical scale in metres, two decimals (default ``all``: every
+  chart shows it); ``no-row`` hides it only in the side-by-side row of wide
+  screens, where each chart is narrow, ``off`` hides it everywhere
 * --chart-max: axis maximum of the stations without thresholds, i.e. the value
   of the ``chart_max_m`` attribute of their Status sensor, which the integration
   takes from the "axis ceiling" option (default ``334=10``, as in the README)
@@ -51,6 +55,8 @@ COLORS = {"below": "#1e88e5", "g1": "#fbc02d", "g2": "#ef6c00", "g3": "#c62828"}
 # recorded, so it feeds the last 24 hours only; longer periods use the Recorder
 SAMPLES = "samples_24h"
 SAMPLES_WINDOW = "samples_24h_window"  # same samples, cut to the graph span
+Y_AXIS_MODES = ("all", "no-row", "off")
+Y_AXIS = "all"
 PERIOD_HELPER = "input_select.bacchiglione_periodo_grafici"
 # label, graph span, grouping of the states, hourly Recorder means
 PERIODS = [
@@ -71,7 +77,7 @@ def slug(text: str) -> str:
     return out.strip("_")
 
 
-def chart(station_id, name, thresholds, span="24h", height=260, hourly=False, group_by=PERIODS[1][2]):
+def chart(station_id, name, thresholds, span="24h", height=260, hourly=False, group_by=PERIODS[1][2], y_axis=True):
     """Return an ApexCharts card for a station."""
     entity = f"sensor.{slug(name)}_{LEVEL_SUFFIX}"
 
@@ -111,7 +117,7 @@ def chart(station_id, name, thresholds, span="24h", height=260, hourly=False, gr
         return s
 
     all_series = [series("Media oraria" if hourly else "Livello", COLORS["below"], 0.35, main=True)]
-    axis = {"decimals": 2, "show": False}
+    axis = {"decimals": 2, "show": y_axis}
     apex = {"legend": {"show": False}, "plotOptions": {"area": {"fillTo": "end"}}, "chart": {"height": height},
             # time labels without seconds; subtle continuous grid instead of the dashed white one
             "xaxis": {"labels": {"datetimeFormatter": {
@@ -172,7 +178,7 @@ CARD_MOD = "#graph-wrapper { min-width: 0; }"
 NARROW = {"condition": "screen", "media_query": "(max-width: 767px)"}
 
 
-def chart_rows(span="24h", group_by=PERIODS[1][2], hourly=False, extra=()):
+def chart_rows(span="24h", group_by=PERIODS[1][2], hourly=False, extra=(), y_axis="all"):
     """Charts side by side on wide screens, stacked on phones.
 
     The conditions sit on the two containers, never on the ApexCharts cards: a
@@ -181,23 +187,24 @@ def chart_rows(span="24h", group_by=PERIODS[1][2], hourly=False, extra=()):
     """
     return [
         {"type": "horizontal-stack", "grid_options": {"columns": "full"}, "visibility": [*extra, WIDE],
-         "cards": [chart(i, n, t, span, 260, hourly, group_by) for i, n, t in STATIONS]},
+         "cards": [chart(i, n, t, span, 260, hourly, group_by, y_axis == "all") for i, n, t in STATIONS]},
         {"type": "vertical-stack", "grid_options": {"columns": "full"}, "visibility": [*extra, NARROW],
-         "cards": [chart(i, n, t, span, 170, hourly, group_by) for i, n, t in STATIONS]},
+         "cards": [chart(i, n, t, span, 170, hourly, group_by, y_axis != "off") for i, n, t in STATIONS]},
     ]
 
 
-def recorder_section():
+def recorder_section(y_axis="all"):
     """Hourly Recorder means, including the hours recovered by the archive action."""
     return {"type": "grid", "column_span": 4, "cards": [
         {"type": "heading", "heading": "Ultime 72 ore, medie orarie dal Recorder"},
-        *[chart(i, n, t, span="72h", height=190, hourly=True) for i, n, t in STATIONS],
+        *[chart(i, n, t, span="72h", height=190, hourly=True, y_axis=y_axis != "off") for i, n, t in STATIONS],
     ]}
 
 
-def build_view(lang="en", full=False):
+def build_view(lang="en", full=False, y_axis=None):
     """Return the view for a language, basic or full."""
     global LEVEL_SUFFIX
+    y_axis = y_axis or Y_AXIS
     LEVEL_SUFFIX = SUFFIXES[lang]["level"]
     status = SUFFIXES[lang]["status"]
     table = [{"type": "heading", "heading": "Livelli ARPAV (monte → valle)"}, {"type": "markdown", "content": TABLE}]
@@ -208,14 +215,14 @@ def build_view(lang="en", full=False):
                 {"type": "grid", "column_span": 2, "cards": [*table, {"type": "markdown", "content": SOURCE}]},
                 {"type": "grid", "column_span": 4, "cards": [
                     {"type": "heading", "heading": "Ultime 24 ore, stazioni monitorate da monte a valle"},
-                    *chart_rows()]},
-                recorder_section(),
+                    *chart_rows(y_axis=y_axis)]},
+                recorder_section(y_axis),
             ],
         }
     charts = []
     for label, span, group_by, hourly in PERIODS:
         charts += chart_rows(span, group_by, hourly,
-                             extra=[{"condition": "state", "entity": PERIOD_HELPER, "state": label}])
+                             extra=[{"condition": "state", "entity": PERIOD_HELPER, "state": label}], y_axis=y_axis)
     badges = [
         {"type": "entity", "entity": f"sensor.{slug(n)}_{status}", "name": n.split(" a ", 1)[-1],
          "show_name": True, "show_state": True, "icon": "mdi:alert", "color": color,
@@ -236,7 +243,7 @@ def build_view(lang="en", full=False):
                  "features": [{"type": "select-options"}], "features_position": "inline",
                  "grid_options": {"columns": 12}},
                 *charts]},
-            recorder_section(),
+            recorder_section(y_axis),
         ],
     }
 
@@ -249,10 +256,24 @@ def parse_chart_max(text: str) -> dict[str, float]:
     return parsed
 
 
+def option(flag: str, choices: tuple[str, ...] | None = None, default: str | None = None) -> str | None:
+    """Return the value that follows ``flag`` on the command line, or stop with a usage message."""
+    if flag not in sys.argv:
+        return default
+    index = sys.argv.index(flag) + 1
+    value = sys.argv[index] if index < len(sys.argv) else None
+    if value is None or value.startswith("--"):
+        raise SystemExit(f"{flag}: a value is required" + (f" ({'|'.join(choices)})" if choices else ""))
+    if choices and value not in choices:
+        raise SystemExit(f"{flag}: use one of {', '.join(choices)}: {value!r}")
+    return value
+
+
 if __name__ == "__main__":
+    Y_AXIS = option("--y-axis", Y_AXIS_MODES, Y_AXIS)
     if "--chart-max" in sys.argv:
-        CHART_MAX = parse_chart_max(sys.argv[sys.argv.index("--chart-max") + 1])
-    lang = sys.argv[sys.argv.index("--lang") + 1] if "--lang" in sys.argv else "en"
+        CHART_MAX = parse_chart_max(option("--chart-max"))
+    lang = option("--lang", tuple(SUFFIXES), "en")
     view = build_view(lang, "--full" in sys.argv)
     header = ("# Generated by examples/generate_hydro_dashboard.py " + " ".join(sys.argv[1:])).rstrip() + "\n"
     try:
