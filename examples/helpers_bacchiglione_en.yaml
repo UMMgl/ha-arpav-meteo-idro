@@ -1,0 +1,15 @@
+# Helper used by the period selector of the English full example dashboards
+# (hydro_dashboard_bacchiglione_full.yaml). The Italian views use
+# helpers_bacchiglione.yaml instead.
+# Create it from the UI (Settings → Devices & services → Helpers → Dropdown,
+# name "Bacchiglione chart period", the four options below, spelled exactly like
+# this) or in YAML:
+input_select:
+  bacchiglione_chart_period:
+    name: Bacchiglione chart period
+    icon: mdi:calendar-range
+    options:
+      - Last 6 hours
+      - Last day
+      - Last week
+      - Last month

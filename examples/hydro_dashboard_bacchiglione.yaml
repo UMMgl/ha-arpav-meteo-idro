@@ -8,13 +8,13 @@ sections:
   column_span: 2
   cards:
   - type: heading
-    heading: Livelli ARPAV (monte → valle)
+    heading: ARPAV levels (upstream → downstream)
   - type: markdown
     content: '{%- set dot = {''below_g1'':''#2e7d32'',''g1_g2'':''#fbc02d'',''g2_g3'':''#ef6c00'',''above_g3'':''#c62828''} -%}
 
       {%- set arrow = {''rising'':''mdi:arrow-top-right-thick'',''steady'':''mdi:arrow-right-thick'',''falling'':''mdi:arrow-bottom-right-thick''} -%}
 
-      | Stazione | Livello | Stato | Età (min) | Trend |
+      | Station | Level | Status | Age (min) | Trend |
 
       |---|---:|:---:|---:|:---:|
 
@@ -30,12 +30,12 @@ sections:
 
       {% endfor %}'
   - type: markdown
-    content: '<small>Fonte: ARPAV, dati automatici non validati, CC BY 4.0. Non è un servizio di allerta.</small>'
+    content: '<small>Source: ARPAV, automatic non-validated data, CC BY 4.0. Not a warning service.</small>'
 - type: grid
   column_span: 4
   cards:
   - type: heading
-    heading: Ultime 24 ore, stazioni monitorate da monte a valle
+    heading: Last 24 hours, monitored stations from upstream to downstream
   - type: horizontal-stack
     grid_options:
       columns: full
@@ -51,7 +51,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -157,7 +157,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -263,7 +263,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -369,7 +369,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -475,7 +475,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -519,7 +519,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -563,7 +563,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -676,7 +676,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -782,7 +782,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -888,7 +888,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -994,7 +994,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1100,7 +1100,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1144,7 +1144,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1188,7 +1188,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1290,7 +1290,7 @@ sections:
   column_span: 4
   cards:
   - type: heading
-    heading: Ultime 72 ore, medie orarie dal Recorder
+    heading: Last 72 hours, hourly means from the Recorder
   - type: custom:apexcharts-card
     graph_span: 72h
     header:
@@ -1299,7 +1299,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -1372,7 +1372,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_vicenza_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -1445,7 +1445,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_longare_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -1518,7 +1518,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_montegalda_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -1591,7 +1591,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -1638,7 +1638,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -1685,7 +1685,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_bovolenta_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
