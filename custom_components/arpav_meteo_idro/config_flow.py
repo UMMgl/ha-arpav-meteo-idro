@@ -196,13 +196,11 @@ async def fetch_stations_air(hass, cod_parametro):
         return id_to_name, stations
 
 
-# the states in which an entry is not running and has no update listener to reload it
+# the recoverable states in which an entry is not running and has no update listener to reload it
 _IDLE_STATES = (
     ConfigEntryState.NOT_LOADED,
     ConfigEntryState.SETUP_RETRY,
     ConfigEntryState.SETUP_ERROR,
-    ConfigEntryState.MIGRATION_ERROR,
-    ConfigEntryState.FAILED_UNLOAD,
 )
 
 
