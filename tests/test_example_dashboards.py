@@ -131,14 +131,69 @@ def test_last_6_hours_are_drawn_from_the_samples_with_threshold_variants():
             assert "transform" not in series
 
 
-def test_period_labels_match_the_helper_options():
-    """The helper offers exactly the period labels of the full views (no stale "Ultima ora")."""
-    options = yaml.safe_load(read("helpers_bacchiglione.yaml"))["input_select"]["bacchiglione_periodo_grafici"]["options"]
-    assert options == ["Ultime 6 ore", "Ultimo giorno", "Ultima settimana", "Ultimo mese"]
-    for name in ("hydro_dashboard_bacchiglione_full.yaml", "hydro_dashboard_bacchiglione_full_it.yaml"):
-        states = {c["visibility"][0]["state"] for c, _ in walk(yaml.safe_load(read(name)))
-                  if c.get("type") in ("vertical-stack", "horizontal-stack") and "visibility" in c}
-        assert states == set(options)
+HELPERS = {
+    "hydro_dashboard_bacchiglione_full.yaml": ("helpers_bacchiglione_en.yaml", "bacchiglione_chart_period",
+                                               ["Last 6 hours", "Last day", "Last week", "Last month"]),
+    "hydro_dashboard_bacchiglione_full_it.yaml": ("helpers_bacchiglione.yaml", "bacchiglione_periodo_grafici",
+                                                  ["Ultime 6 ore", "Ultimo giorno", "Ultima settimana", "Ultimo mese"]),
+}
+
+
+@pytest.mark.parametrize("name", sorted(HELPERS))
+def test_period_labels_match_the_helper_options(name):
+    """Each full view selects on the states offered by the helper of its own language."""
+    helper_file, helper, labels = HELPERS[name]
+    helper_entity = f"input_select.{helper}"
+    options = yaml.safe_load(read(helper_file))["input_select"][helper]["options"]
+    assert options == labels
+    view = yaml.safe_load(read(name))
+    conditions = [v for c, _ in walk(view) if c.get("type") in ("vertical-stack", "horizontal-stack")
+                  for v in c.get("visibility", []) if v["condition"] == "state"]
+    assert {v["entity"] for v in conditions} == {helper_entity}
+    assert {v["state"] for v in conditions} == set(options)
+    tiles = [c for c, _ in walk(view) if c.get("type") == "tile"]
+    assert [c["entity"] for c in tiles] == [helper_entity]
+
+
+# words of the Italian texts; whole words, so station names such as "Montegalda" do not match
+ITALIAN = re.compile(
+    r"\b(stazione|stazioni|livello|livelli|stato|et[àa]|ultim[aeio]|periodo|media|orarie?|legenda|fonte|monte|valle|"
+    r"soglie|grafici|misure|mancanti?|vecchio|dati|dato|ore|ora|giorno|settimana|mese|sotto|oltre|rosso|servizio|"
+    r"allerta|buchi)\b",
+    re.IGNORECASE,
+)
+
+
+def user_texts(node):
+    """Yield every string value of a loaded view that a user can read: no keys, no entity IDs."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("entity", "icon", "type", "path", "media_query", "style", "data_generator", "transform",
+                       "color", "borderColor", "background", "condition", "visibility", "func", "duration", "fill"):
+                continue
+            yield from user_texts(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from user_texts(value)
+    elif isinstance(node, str):
+        yield node
+
+
+@pytest.mark.parametrize("name", ["hydro_dashboard_bacchiglione.yaml", "hydro_dashboard_bacchiglione_full.yaml"])
+def test_english_views_contain_no_italian_texts(name):
+    """The English views are written in English (ARPAV station names are not translated)."""
+    texts = [s for s in user_texts(yaml.safe_load(read(name))) if "ARPAV" not in s or len(s) > 20]
+    found = {m.group(0).lower() for s in texts for m in ITALIAN.finditer(s)}
+    assert not found, found
+
+
+@pytest.mark.parametrize("name", ["hydro_dashboard_bacchiglione_it.yaml", "hydro_dashboard_bacchiglione_full_it.yaml"])
+def test_italian_views_keep_their_italian_texts(name):
+    """The Italian views are still Italian: the English texts did not leak into them."""
+    texts = " ".join(user_texts(yaml.safe_load(read(name))))
+    assert "Stazione" in texts and "Livello" in texts and "Fonte: ARPAV" in texts
+    assert ("Periodo" in texts) == ("_full_" in name)
+    assert not re.search(r"\b(Station|Source|Legend|Hourly mean|Last day)\b", texts)
 
 
 def axis_flags(view):
