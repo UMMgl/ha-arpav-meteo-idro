@@ -50,6 +50,11 @@ diversion at Voltabarozzo and the Cagnola confluence.<br>
 Pick the file that matches the language of your entity IDs: Home Assistant
 names them after its language at the time the stations were added
 (`…_status` in English, `…_stato` in Italian).
+The language of the texts of a view (headings, table, legend, period labels)
+follows the same file, so the two cannot be mixed by choosing a file: if your
+entity IDs are English but you want Italian texts (or the other way round), take
+the file that matches your IDs and translate the texts in it, or regenerate the
+view with the [generator](#make-them-for-your-river) and edit them.
 
 </td>
 </tr>
