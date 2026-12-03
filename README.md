@@ -93,6 +93,8 @@ Each station is a device with these sensors:
 
 Levels are relative to the **local hydrometric zero** of each station, so two stations cannot be compared, and a negative level is a real value. The levels and thresholds are automatic ARPAV data, not previously validated: this is not an official warning service, refer to ARPAV and Civil Protection.
 
+You can change the river of an entry later (*⋮ → Reconfigure*) without deleting it: the entities of the previous river are replaced, and their old statistics stay in the database without an entity.
+
 **More:** [station order and its sources, every attribute, the 24-hour samples, history completion, options and update timing](docs/rivers.md).
 
 ## Weather
