@@ -228,13 +228,13 @@ sections:
     - &id001
       condition: state
       entity: input_select.bacchiglione_periodo_grafici
-      state: Ultima ora
+      state: Ultime 6 ore
     - &id002
       condition: screen
       media_query: '(min-width: 768px)'
     cards:
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte Marchese
@@ -348,7 +348,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Vicenza
@@ -462,7 +462,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Longare
@@ -576,7 +576,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Montegalda
@@ -690,7 +690,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Padova Voltabarozzo
@@ -736,7 +736,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte San Nicolò
@@ -782,7 +782,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Bovolenta
@@ -905,7 +905,7 @@ sections:
       media_query: '(max-width: 767px)'
     cards:
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte Marchese
@@ -1019,7 +1019,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Vicenza
@@ -1133,7 +1133,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Longare
@@ -1247,7 +1247,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Montegalda
@@ -1361,7 +1361,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Padova Voltabarozzo
@@ -1407,7 +1407,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte San Nicolò
@@ -1453,7 +1453,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Bovolenta

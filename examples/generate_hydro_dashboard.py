@@ -6,7 +6,7 @@ Usage: python generate_hydro_dashboard.py [--lang en|it] [--full] [--chart-max I
 
 * basic: table, 24-hour charts (every 10-minute sample, from the ``samples_24h``
   attribute of the level sensor) and 72-hour hourly Recorder means
-* --full: also legend, alert badges and a period selector (last hour / day /
+* --full: also legend, alert badges and a period selector (last 6 hours / day /
   week / month), which needs the helper of ``helpers_bacchiglione.yaml``
 * --lang: entity IDs as created by Home Assistant in that language
 * --chart-max: axis maximum of the stations without thresholds, i.e. the value
@@ -54,9 +54,9 @@ SAMPLES_WINDOW = "samples_24h_window"  # same samples, cut to the graph span
 PERIOD_HELPER = "input_select.bacchiglione_periodo_grafici"
 # label, graph span, grouping of the states, hourly Recorder means
 PERIODS = [
-    # the last hour is drawn from the samples too: a level that did not change
-    # has no state change in the hour and would return no point at all
-    ("Ultima ora", "1h", SAMPLES_WINDOW, False),
+    # the last 6 hours are drawn from the 10-minute samples too: a level that did
+    # not change has no state change in the period and would return no point at all
+    ("Ultime 6 ore", "6h", SAMPLES_WINDOW, False),
     ("Ultimo giorno", "24h", SAMPLES, False),
     ("Ultima settimana", "7d", {"func": "avg", "duration": "30min", "fill": "null"}, False),
     ("Ultimo mese", "30d", None, True),
