@@ -317,6 +317,10 @@
                     "entry_not_found": "This entry no longer exists."
                 }
             }
+        },
+        "weather_station_silent": {
+            "title": "Weather station {station} stopped publishing",
+            "description": "The ARPAV weather station **{station}** (used for {comune}) returned no observation, or its newest observation is more than 24 hours old. The weather entity and the sensors of this entry are unavailable or show old values until the data return. If the station is out of service for good, open the entry's menu (⋮) and use **Reconfigure** to choose another station, or delete the entry. Otherwise ignore this issue: it disappears when the station publishes again."
         }
     }
 }

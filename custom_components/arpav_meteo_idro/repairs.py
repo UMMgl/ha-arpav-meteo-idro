@@ -2,7 +2,8 @@
 # Copyright (c) 2026 Gianluca Nardin (@UMMgl)
 """Repair issues: stations that stop publishing or leave the ARPAV registry.
 
-Two kinds of Repairs issue exist for a hydrometric entry, both for one station:
+Two kinds of Repairs issue exist for a hydrometric entry, both for one station
+(and a third one for a weather entry, see below):
 
 * ``hydro_station_silent_{entry_id}_{station_id}``: the station file was read
   successfully but holds no valid level sample, or the newest one is older than
@@ -12,14 +13,22 @@ Two kinds of Repairs issue exist for a hydrometric entry, both for one station:
   ARPAV registry any more. The registry is read once a day with a timer of its
   own, and only a registry that still lists stations of the river is believed.
 
-Both are fixable: the fix flow removes the station from the entry. The issues
-carry no personal data, only the station, the river and a timestamp.
+Both are fixable: the fix flow removes the station from the entry.
+
+``weather_station_silent_{entry_id}`` belongs to a weather entry: the station
+answers with no usable observation (the ``no_station_data`` failure of the
+coordinator, so a network error never raises it) or its newest observation is
+older than ``WEATHER_SILENT_HOURS``. It cannot be fixed from the Repairs page:
+the description points to Reconfigure.
+
+The issues carry no personal data, only the station, the river or the
+municipality and a timestamp.
 """
 
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -29,6 +38,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from . import hydro
@@ -37,11 +47,13 @@ from .const import (
     CONF_HYDRO_RIVER,
     CONF_HYDRO_STATIONS,
     DOMAIN,
+    SOURCE_STATION,
 )
 from .hydro_coordinator import async_fetch_registry
 from .hydro_topology import station_key
 
 if TYPE_CHECKING:
+    from .coordinator import ArpaVenetoDataUpdateCoordinator
     from .hydro_coordinator import HydroCoordinator, HydroStationState
 
 _LOGGER = logging.getLogger(__name__)
@@ -59,6 +71,12 @@ ISSUE_HYDRO_SILENT = "hydro_station_silent"
 ISSUE_HYDRO_REMOVED = "hydro_station_removed"
 HYDRO_ISSUE_PREFIXES = (ISSUE_HYDRO_SILENT, ISSUE_HYDRO_REMOVED)
 
+# a weather station publishes every few minutes: a day without news is abnormal
+WEATHER_SILENT_HOURS = 24
+ISSUE_WEATHER_SILENT = "weather_station_silent"
+# the translation key of the coordinator failure raised when the station has no data
+NO_STATION_DATA = "no_station_data"
+
 # translation keys of the silent issue: the file has old samples, or none at all
 TRANSLATION_SILENT = "hydro_station_silent"
 TRANSLATION_NO_SAMPLES = "hydro_station_no_samples"
@@ -72,6 +90,11 @@ _EMPTY_FILE_STATUSES = frozenset({"no_valid_samples", "no_level_series"})
 def hydro_issue_id(kind: str, entry_id: str, station_id: str) -> str:
     """Return the issue ID of a station of an entry."""
     return f"{kind}_{entry_id}_{station_id}"
+
+
+def weather_issue_id(entry_id: str) -> str:
+    """Return the issue ID of a weather entry."""
+    return f"{ISSUE_WEATHER_SILENT}_{entry_id}"
 
 
 def _issue_ids(hass: HomeAssistant, entry_id: str, kind: str) -> list[str]:
@@ -88,6 +111,7 @@ def _station_of(issue_id: str, kind: str, entry_id: str) -> str:
 @callback
 def async_delete_entry_issues(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete every Repairs issue of an entry (the entry is being removed)."""
+    ir.async_delete_issue(hass, DOMAIN, weather_issue_id(entry.entry_id))
     for kind in HYDRO_ISSUE_PREFIXES:
         for issue_id in _issue_ids(hass, entry.entry_id, kind):
             ir.async_delete_issue(hass, DOMAIN, issue_id)
@@ -212,6 +236,65 @@ def async_setup_hydro_repairs(
 
     entry.async_on_unload(async_track_time_change(
         hass, _check_registry, hour=REGISTRY_CHECK_HOUR, minute=REGISTRY_CHECK_MINUTE, second=0))
+
+
+def _newest_observation(data: dict | None) -> datetime | None:
+    """Return the time of the newest observation of the station itself, if any."""
+    newest = None
+    for provenance in ((data or {}).get("sources") or {}).values():
+        if provenance.source != SOURCE_STATION or not provenance.observed_at:
+            continue
+        try:
+            observed = datetime.fromisoformat(provenance.observed_at)
+        except ValueError:
+            continue
+        if observed.tzinfo is None:
+            continue
+        if newest is None or observed > newest:
+            newest = observed
+    return newest
+
+
+@callback
+def async_evaluate_weather(
+    hass: HomeAssistant, entry: ConfigEntry, coordinator: ArpaVenetoDataUpdateCoordinator,
+) -> None:
+    """Create or delete the silent-station issue of a weather entry."""
+    issue_id = weather_issue_id(entry.entry_id)
+    if coordinator.last_update_success:
+        newest = _newest_observation(coordinator.data)
+        if newest is None or dt_util.utcnow() - newest <= timedelta(hours=WEATHER_SILENT_HOURS):
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+            return
+    else:
+        error = coordinator.last_exception
+        if not (isinstance(error, UpdateFailed) and error.translation_key == NO_STATION_DATA):
+            # the network, the server or the back-off: nothing is known about the station
+            return
+
+    ir.async_create_issue(
+        hass, DOMAIN, issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_WEATHER_SILENT,
+        translation_placeholders={
+            "station": entry.data.get("station_name") or str(entry.data.get("station_id")),
+            "comune": entry.data.get("comune_name") or ""},
+    )
+
+
+@callback
+def async_setup_weather_repairs(
+    hass: HomeAssistant, entry: ConfigEntry, coordinator: ArpaVenetoDataUpdateCoordinator,
+) -> None:
+    """Watch the station of a weather entry (called after the first refresh)."""
+
+    @callback
+    def _updated() -> None:
+        async_evaluate_weather(hass, entry, coordinator)
+
+    async_evaluate_weather(hass, entry, coordinator)
+    entry.async_on_unload(coordinator.async_add_listener(_updated))
 
 
 class HydroStationRemoveFlow(RepairsFlow):

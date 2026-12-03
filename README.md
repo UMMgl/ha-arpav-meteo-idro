@@ -165,6 +165,11 @@ rejected with an error.
   station may have been renamed or decommissioned: remove it from the entry
   with the repair, or ignore the issue; it disappears when the station is listed
   again. A registry that cannot be read never raises it.
+* *A Repairs issue says a weather station stopped publishing*: the station
+  returned no observation, or its newest observation is more than 24 hours old.
+  It is never raised for a network error. It cannot be fixed from the Repairs
+  page: choose another station with **Reconfigure**, delete the entry, or ignore
+  the issue, which disappears when the station publishes again.
 * *A removed station still has a device*: devices of deselected stations are
   removed when the entry reloads; otherwise delete the device from its page.
 * To report a problem, download the **diagnostics** of the entry (**Settings →
