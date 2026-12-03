@@ -159,10 +159,22 @@ def test_wind_example_structure(name):
 
 
 def test_wind_examples_do_not_claim_a_position_relative_to_the_mouth():
-    """The station position relative to the river mouth is not verified: only a negation is allowed."""
-    for name in WIND:
-        text = " ".join(read(name).split())
+    """The position of the station relative to the river mouth is not verified.
+
+    Every sentence of the examples and of the README section that mentions the mouth
+    must be a negation ("does not say", "non dice"); the titles do not mention it at all.
+    """
+    mouth = re.compile(r"mouth|foce|estuar|sbocco", re.IGNORECASE)
+    negation = re.compile(r"(?:^|[^\w-])(?:not|nothing|non|nulla)(?:$|[^\w-])", re.IGNORECASE)
+    readme = read("README.md")
+    section = readme[readme.index("## Wind at Chioggia"):readme.index("## Make them for your river")]
+    texts = {name: read(name) for name in WIND} | {"README section": section}
+    for name, text in texts.items():
         assert "300000114" in text
-        for claim in ("at the river mouth", "alla foce del Bacchiglione", "near the mouth of the Bacchiglione"):
-            assert claim not in text
-        assert "not a lagoon or sea-level measurement" in text or "non è una misura di livello della laguna" in text
+        for sentence in re.split(r"(?<=[.!?])\s", " ".join(text.replace("# ", "").split())):
+            if mouth.search(sentence):
+                assert negation.search(sentence), (name, sentence)
+    for name in WIND:
+        assert not mouth.search(yaml.safe_load(read(name))["title"])
+        assert not mouth.search(" ".join(read(name).splitlines()[:3]))
+    assert not mouth.search([line for line in readme.splitlines() if "wind_downstream" in line][0])

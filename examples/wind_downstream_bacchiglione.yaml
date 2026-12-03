@@ -1,16 +1,17 @@
-# Wind near the river mouth: ARPAV weather station "Chioggia - Sant'Anna"
+# Wind at Chioggia - Sant'Anna: ARPAV weather station "Chioggia - Sant'Anna"
 # (station code 300000114, 45.146 N 12.276 E in the ARPAV station list).
 # It is a land weather station (wind at 10 m), NOT a lagoon or sea-level
 # measurement. Add it first as a weather entry (Settings -> Devices & services ->
-# Add integration -> ARPAV Meteo e Idro -> weather, pick the municipality of
-# Chioggia and the station "Chioggia - Sant'Anna").
+# Add integration -> ARPAV Meteo e Idro -> "Weather location (forecast and
+# current conditions)", pick the municipality of Chioggia, then the zone and the
+# station "Chioggia - Sant'Anna").
 #
 # The two entity IDs below are examples: REPLACE THEM WITH YOURS. Find them in
 # Settings -> Devices & services -> ARPAV Meteo e Idro -> the Chioggia entry
 # (the names are "Wind speed in <station>" and "Wind bearing in <station>"; in an
 # Italian installation "Velocità vento a …" and "Direzione vento a …").
 # Built-in cards only. Paste it as a new view, like the other examples.
-title: Wind near the river mouth
+title: Wind at Chioggia - Sant'Anna
 path: wind-downstream
 type: sections
 max_columns: 2
@@ -39,7 +40,7 @@ sections:
       - type: markdown
         content: >-
           <small>ARPAV weather station **Chioggia - Sant'Anna** (code 300000114,
-          45.146 N, 12.276 E), wind at 10 m. About 30 to 76 km in a straight line
+          45.146 N, 12.276 E), wind at 10 m. About 30 to 75 km in a straight line
           from the Bacchiglione gauges of the river dashboard. It is a land
           station: it is not a lagoon or sea-level measurement and says nothing
           about the position of the river mouth.<br>

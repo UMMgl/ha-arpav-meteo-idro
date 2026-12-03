@@ -1,16 +1,17 @@
-# Vento vicino alla foce: stazione meteo ARPAV "Chioggia - Sant'Anna"
+# Vento a Chioggia - Sant'Anna: stazione meteo ARPAV "Chioggia - Sant'Anna"
 # (codice stazione 300000114, 45,146 N 12,276 E nell'elenco stazioni ARPAV).
 # È una stazione meteo a terra (vento a 10 m), NON una misura di livello della
 # laguna o del mare. Aggiungila prima come voce meteo (Impostazioni -> Dispositivi
-# e servizi -> Aggiungi integrazione -> ARPAV Meteo e Idro -> meteo, scegli il
-# comune di Chioggia e la stazione "Chioggia - Sant'Anna").
+# e servizi -> Aggiungi integrazione -> ARPAV Meteo e Idro -> "Località meteo (previsioni e
+# condizioni attuali)", scegli il comune di Chioggia, poi la zona e la stazione
+# "Chioggia - Sant'Anna").
 #
 # I due ID entità qui sotto sono esempi: SOSTITUISCILI CON I TUOI. Trovali in
 # Impostazioni -> Dispositivi e servizi -> ARPAV Meteo e Idro -> la voce di
 # Chioggia (i nomi sono "Velocità vento a <stazione>" e "Direzione vento a
 # <stazione>"; in un'installazione in inglese "Wind speed in …" e "Wind bearing in …").
 # Solo schede integrate. Incollala come nuova vista, come gli altri esempi.
-title: Vento vicino alla foce
+title: Vento a Chioggia - Sant'Anna
 path: vento-a-valle
 type: sections
 max_columns: 2
@@ -39,7 +40,7 @@ sections:
       - type: markdown
         content: >-
           <small>Stazione meteo ARPAV **Chioggia - Sant'Anna** (codice 300000114,
-          45,146 N, 12,276 E), vento a 10 m. Da circa 30 a 76 km in linea d'aria
+          45,146 N, 12,276 E), vento a 10 m. Da circa 30 a 75 km in linea d'aria
           dagli idrometri del Bacchiglione della dashboard del fiume. È una
           stazione a terra: non è una misura di livello della laguna o del mare e
           non dice nulla sulla posizione della foce del fiume.<br>
