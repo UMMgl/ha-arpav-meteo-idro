@@ -490,7 +490,11 @@ async def test_weather_issue_is_not_raised_by_network_errors(enable_custom_integ
     assert coordinator.last_update_success is False
     assert _weather_issue(hass, entry) is None
 
+    # Home Assistant notifies the listeners when the outcome changes: recover first
     coordinator._weather_backoff.record_success()
+    api.routes[WEATHER_ROUTE] = healthy
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is True
     api.routes[WEATHER_ROUTE] = {"data": []}
     await _weather_refresh(hass, entry)
     assert _weather_issue(hass, entry) is not None
