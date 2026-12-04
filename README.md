@@ -152,9 +152,10 @@ rejected with an error.
   icon from the central brands site, where this integration is not listed;
   Home Assistant 2026.11 and its Marketplace fix this. The integration page and
   the device pages show the local icon.
-* *A Repairs issue says a station stopped publishing*: the station file holds
-  no valid water level (it is empty, lacks the level series, or holds only
-  unavailable values), or its newest valid sample is older than 72 hours. It is
+* *A Repairs issue says a station stopped publishing*: the newest valid water
+  level kept for the station is older than 72 hours, or there is none at all
+  (a defective file, with no level series or only unavailable values, is judged
+  on the last valid sample kept: it raises nothing while that is recent). It is
   never raised while ARPAV is unreachable, and it disappears by itself when a
   recent value is published. If the station is out of service for good, use
   **Submit** in the repair to remove it from the entry (this is not possible for
