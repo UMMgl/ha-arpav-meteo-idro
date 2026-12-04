@@ -74,9 +74,7 @@ rules:
   exception-translations: done
   icon-translations: done
   reconfiguration-flow: todo
-  repair-issues:
-    status: todo
-    comment: hydrometric stations are done (silent station, station left the registry); the weather station is the next package
+  repair-issues: done
   stale-devices: done
 
   # Platinum
