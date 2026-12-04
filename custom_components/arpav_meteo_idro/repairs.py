@@ -5,8 +5,9 @@
 Two kinds of Repairs issue exist for a hydrometric entry, both for one station:
 
 * ``hydro_station_silent_{entry_id}_{station_id}``: the station file was read
-  successfully but holds no valid level sample, or the newest one is older than
-  ``REPAIR_SILENT_HOURS``. A failed request (ARPAV unreachable, back-off) never
+  successfully and the newest valid level sample kept (from this or an earlier
+  file, whatever is wrong with the current one) is older than
+  ``REPAIR_SILENT_HOURS``, or there is none at all. A failed request (ARPAV unreachable, back-off) never
   raises it: the unavailable entity already says so.
 * ``hydro_station_removed_{entry_id}_{station_id}``: the station is not in the
   ARPAV registry any more. The registry is read once a day with a timer of its
@@ -77,7 +78,6 @@ TRANSLATION_REMOVED = "hydro_station_removed"
 
 # statuses of an acquisition that reached the server and read a file
 _READ_STATUSES = frozenset({"ok", "older_observation", "no_valid_samples", "no_level_series"})
-_EMPTY_FILE_STATUSES = frozenset({"no_valid_samples", "no_level_series"})
 
 
 def hydro_issue_id(kind: str, entry_id: str, station_id: str) -> str:
@@ -138,8 +138,8 @@ def _async_evaluate_silent(
 
     meta = state.meta
     issue_id = hydro_issue_id(ISSUE_HYDRO_SILENT, entry.entry_id, meta["id"])
-    last = None if state.acquisition_status in _EMPTY_FILE_STATUSES else (
-        hydro.last_valid_sample(state.series))
+    # whatever is wrong with the file, the judge is the newest valid sample kept
+    last = hydro.last_valid_sample(state.series)
     now = dt_util.utcnow()
     placeholders = _placeholders(entry, meta)
 

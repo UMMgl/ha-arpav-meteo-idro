@@ -20,7 +20,7 @@ from homeassistant.setup import async_setup_component  # noqa: E402
 from homeassistant.util import dt as dt_util  # noqa: E402
 from pytest_homeassistant_custom_component.common import async_fire_time_changed  # noqa: E402
 
-from custom_components.arpav_meteo_idro import hydro, repairs  # noqa: E402
+from custom_components.arpav_meteo_idro import hydro, hydro_coordinator, repairs  # noqa: E402
 from custom_components.arpav_meteo_idro.const import (  # noqa: E402
     CONF_HYDRO_AXIS_CEILING,
     CONF_HYDRO_STATIONS,
@@ -169,18 +169,23 @@ async def test_no_issue_on_fetch_errors_or_backoff(enable_custom_integrations, h
     assert _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "333") is not None
 
 
+def _broken(initial, empty):
+    """Return the data of a file without a level series, or with only sentinels."""
+    if empty == "no_level_series":
+        return replace(initial.data, series=[])
+    return replace(initial.data, series=[replace(initial.series, samples=[
+        replace(initial.series.samples[-1], value=None, raw=">>")])])
+
+
 @pytest.mark.parametrize("empty", ["no_level_series", "no_valid_samples"])
-async def test_issue_when_the_file_holds_no_valid_sample(enable_custom_integrations, hass, arpav, freezer, empty):
-    """A file without a level series or with only sentinels raises the issue at once."""
+async def test_a_defective_file_is_judged_on_the_last_valid_sample_kept(
+    enable_custom_integrations, hass, arpav, freezer, empty,
+):
+    """A defective file after a good one raises no issue while the kept sample is recent, one when it is old."""
     entry = await _setup(hass, freezer)
     coordinator = entry.runtime_data.coordinator
     initial = coordinator.data["333"]
-    assert _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "333") is None
-    if empty == "no_level_series":
-        broken = replace(initial.data, series=[])
-    else:
-        broken = replace(initial.data, series=[replace(initial.series, samples=[
-            replace(initial.series.samples[-1], value=None, raw=">>")])])
+    broken = _broken(initial, empty)
     healthy = {key: state.data for key, state in coordinator.data.items()}
 
     async def fetch(meta):
@@ -189,17 +194,49 @@ async def test_issue_when_the_file_holds_no_valid_sample(enable_custom_integrati
     with patch.object(coordinator, "_async_fetch_station", side_effect=fetch):
         await _refresh(hass, entry, freezer, NOW + timedelta(minutes=10))
         assert coordinator.data["333"].acquisition_status == empty
+        # the sample kept is recent: nothing to report yet
+        assert _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "333") is None
+
+        # the kept sample is older than the threshold: the issue says since when
+        await _refresh(hass, entry, freezer, _newest(entry, "333") + THRESHOLD + timedelta(minutes=1))
+        assert coordinator.data["333"].acquisition_status == empty
         issue = _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "333")
         assert issue is not None
-        assert issue.translation_key == repairs.TRANSLATION_NO_SAMPLES
-        assert "last_seen" not in issue.translation_placeholders
-        # the other stations are not affected
-        assert _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "334") is None
+        assert issue.translation_key == repairs.TRANSLATION_SILENT
+        assert "last_seen" in issue.translation_placeholders
 
-    # the station publishes again
-    await _refresh(hass, entry, freezer, NOW + timedelta(minutes=20))
+    # the station publishes again (the clock goes back to where the file is current)
+    coordinator.data["333"].next_retry_at = None
+    await _refresh(hass, entry, freezer, NOW)
     assert coordinator.data["333"].acquisition_status == "ok"
     assert _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "333") is None
+
+
+@pytest.mark.parametrize("empty", ["no_level_series", "no_valid_samples"])
+async def test_issue_when_no_valid_sample_was_ever_kept(
+    enable_custom_integrations, hass, arpav, freezer, empty,
+):
+    """Without any valid sample kept (the first file is already defective), the issue is raised at once."""
+    probe = await _setup(hass, freezer)
+    initial = probe.runtime_data.coordinator.data["333"]
+    broken = _broken(initial, empty)
+    healthy = {key: state.data for key, state in probe.runtime_data.coordinator.data.items()}
+    assert await hass.config_entries.async_unload(probe.entry_id)
+    assert await hass.config_entries.async_remove(probe.entry_id)
+    await hass.async_block_till_done()
+
+    async def fetch(self, meta):
+        return broken if meta["id"] == "333" else healthy[meta["id"]]
+
+    with patch.object(hydro_coordinator.HydroCoordinator, "_async_fetch_station", fetch):
+        entry = await _setup(hass, freezer)
+    assert entry.runtime_data.coordinator.data["333"].acquisition_status == empty
+    issue = _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "333")
+    assert issue is not None
+    assert issue.translation_key == repairs.TRANSLATION_NO_SAMPLES
+    assert "last_seen" not in issue.translation_placeholders
+    # the other stations are not affected
+    assert _issue(hass, repairs.ISSUE_HYDRO_SILENT, entry, "334") is None
 
 
 # --------------------------------------------------------------------------
