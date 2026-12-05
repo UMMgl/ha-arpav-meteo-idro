@@ -1,4 +1,7 @@
 ## [Unreleased]
+### :wrench: Chores
+- **release**: record 0.16.1 and 0.16.3 (Silver) in `[tool.arpav_meteo_idro.released]`; 0.16.1 had been left out because its post-release step was folded into the 0.16.2 one, which added only 0.16.2. A test now fails when a stable version of the changelog, other than the newest, is missing from that list. Release evidence for 0.16.1 and 0.16.3 added to the evidence register (#112)
+
 ### :memo: Documentation
 - **roadmap**: 0.16.3 recorded as released with its pull requests (#107, #99, #100, #98, #106, #108); new 0.16.4 consolidation section (milestone 0.16.4: #112-#117, #18); the strict-typing phase A item notes that the Lint job already runs mypy; 0.17.0 links its milestone and the new issues #118 and #119; strict typing (#7) moves to a 0.17.x section
 - **security docs**: the links of the OWASP mapping to lines of `release.yml` point to the right steps again (they had drifted, then moved by the `gate-proof` job of #99), and the risk assessment describes the G6 negative test with that job, which needs no tag
