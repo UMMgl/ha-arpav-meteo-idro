@@ -1,4 +1,7 @@
 ## [Unreleased]
+### :rocket: Features and enhancements
+- **examples**: new view, in English and Italian, with the wind of the ARPAV weather station Chioggia - Sant'Anna (station code 300000114): wind speed, direction and a 24-hour history graph, from the sensors of a weather entry for that station. The page of the examples gives the station coordinates and its straight-line distance from the Bacchiglione gauges, says that the entity IDs in the file are examples to replace with yours, and that it is a land station, not a lagoon or sea-level measurement, with no claim about its position relative to the river mouth (#131)
+
 ### :memo: Documentation
 - **roadmap**: 0.16.3 recorded as released with its pull requests (#107, #99, #100, #98, #106, #108); new 0.16.4 consolidation section (milestone 0.16.4: #112-#117, #18); the strict-typing phase A item notes that the Lint job already runs mypy; 0.17.0 links its milestone and the new issues #118 and #119; strict typing (#7) moves to a 0.17.x section
 - **security docs**: the links of the OWASP mapping to lines of `release.yml` point to the right steps again (they had drifted, then moved by the `gate-proof` job of #99), and the risk assessment describes the G6 negative test with that job, which needs no tag
