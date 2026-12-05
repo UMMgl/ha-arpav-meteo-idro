@@ -1,4 +1,7 @@
 ## [Unreleased]
+### :rocket: Features and enhancements
+- **examples**: the period selector of the full example dashboards offers **Last 6 hours** (`Ultime 6 ore`) instead of the last hour, drawn from the 10-minute samples of `samples_24h`, so a short period shows a trend and not a single flat hour. **Before you update:** if you already created the helper `input_select.bacchiglione_periodo_grafici`, rename its first option from `Ultima ora` to `Ultime 6 ore`; the exact list is now `Ultime 6 ore`, `Ultimo giorno`, `Ultima settimana`, `Ultimo mese` (see `examples/helpers_bacchiglione.yaml`). Until you do, the 6-hour charts are never shown, because the dashboard looks for that option. The four generated YAML files and the generator are updated; a test checks that the helper options match the dashboard (#128)
+
 ### :memo: Documentation
 - **roadmap**: 0.16.3 recorded as released with its pull requests (#107, #99, #100, #98, #106, #108); new 0.16.4 consolidation section (milestone 0.16.4: #112-#117, #18); the strict-typing phase A item notes that the Lint job already runs mypy; 0.17.0 links its milestone and the new issues #118 and #119; strict typing (#7) moves to a 0.17.x section
 - **security docs**: the links of the OWASP mapping to lines of `release.yml` point to the right steps again (they had drifted, then moved by the `gate-proof` job of #99), and the risk assessment describes the G6 negative test with that job, which needs no tag

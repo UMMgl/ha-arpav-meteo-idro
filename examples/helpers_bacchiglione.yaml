@@ -1,12 +1,14 @@
 # Helper used by the period selector of the full example dashboards.
 # Create it from the UI (Settings → Devices & services → Helpers → Dropdown,
-# name "Bacchiglione periodo grafici", the four options below) or in YAML:
+# name "Bacchiglione periodo grafici", the four options below) or in YAML.
+# If you created it with the earlier option "Ultima ora", change that option to
+# "Ultime 6 ore" (same spelling, capital U): until then the 6-hour charts stay hidden.
 input_select:
   bacchiglione_periodo_grafici:
     name: Bacchiglione periodo grafici
     icon: mdi:calendar-range
     options:
-      - Ultima ora
+      - Ultime 6 ore
       - Ultimo giorno
       - Ultima settimana
       - Ultimo mese
