@@ -1,5 +1,6 @@
 ## [Unreleased]
 ### :wrench: Chores
+- **release**: the comment of the `gate-proof` dry-run job names both differences from the condition of the release job: the tag clause replaced by a manual run on a branch, and the `changelog` clause dropped because that job runs only on a tag; no condition changes (#114)
 - **release**: record 0.16.1 and 0.16.3 (Silver) in `[tool.arpav_meteo_idro.released]`; 0.16.1 had been left out because its post-release step was folded into the 0.16.2 one, which added only 0.16.2. A test now fails when a stable version of the changelog, other than the newest, is missing from that list. Release evidence for 0.16.1 and 0.16.3 added to the evidence register (#112)
 
 ### :memo: Documentation
