@@ -1,5 +1,6 @@
 ## [Unreleased]
 ### :memo: Documentation
+- **roadmap**: 0.16.3 recorded as released with its pull requests (#107, #99, #100, #98, #106, #108); new 0.16.4 consolidation section (milestone 0.16.4: #112-#117, #18); the strict-typing phase A item notes that the Lint job already runs mypy; 0.17.0 links its milestone and the new issues #118 and #119; strict typing (#7) moves to a 0.17.x section
 - **security docs**: the links of the OWASP mapping to lines of `release.yml` point to the right steps again (they had drifted, then moved by the `gate-proof` job of #99), and the risk assessment describes the G6 negative test with that job, which needs no tag
 - **README**: reorganised for users: after the overview and the quick start come a gallery of the example dashboards with thumbnails, then short Rivers, Weather, Automations, Actions and Help sections; the reference material moved, unchanged, to `docs/rivers.md`, `docs/weather.md` and `docs/automations.md`, and the examples have their own page, `examples/README.md`, with pictures, what each view needs and how to add it
 - **README**: the Credits section names Stefano Giraldo (@giraz82) for the Flow sensor of 0.16.2 (#76, #103)
