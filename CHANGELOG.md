@@ -1,4 +1,7 @@
 ## [Unreleased]
+### :rocket: Features and enhancements
+- **hydro, repairs**: a Repairs issue (warning) tells you when a selected hydrometric station stops publishing (the newest valid level kept is older than 72 hours, or there is none; a defective file is judged on the last valid sample kept; never while ARPAV is unreachable) or is no longer in the ARPAV registry (read once a day with its own timer, whatever the history archive option, and believed only when it still lists stations of the river). Both can be fixed from the Repairs page by removing the station from the entry (not the only one of an entry: the repair explains to delete or reconfigure it); the issues are deleted when the data come back, when the station is deselected and when the entry is removed. First part of the `repair-issues` Gold rule (#125, #6)
+
 ### :memo: Documentation
 - **roadmap**: 0.16.3 recorded as released with its pull requests (#107, #99, #100, #98, #106, #108); new 0.16.4 consolidation section (milestone 0.16.4: #112-#117, #18); the strict-typing phase A item notes that the Lint job already runs mypy; 0.17.0 links its milestone and the new issues #118 and #119; strict typing (#7) moves to a 0.17.x section
 - **security docs**: the links of the OWASP mapping to lines of `release.yml` point to the right steps again (they had drifted, then moved by the `gate-proof` job of #99), and the risk assessment describes the G6 negative test with that job, which needs no tag

@@ -271,5 +271,52 @@
         "wrong_entry_type": {
             "message": "The configuration entry {entry_id} does not support this action."
         }
+    },
+    "issues": {
+        "hydro_station_silent": {
+            "title": "Station {station} stopped publishing",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Remove {station} from {river}",
+                        "description": "ARPAV has not published a valid water level for **{station}** ({river}) since {last_seen}. The sensors of the station show their last value as stale. If the station is out of service for good, remove it from this entry; otherwise ignore this issue and it will disappear when the data return.\n\nThe station will be removed from this entry, together with its device and entities, and the entry will reload. Select **Submit** to confirm. To add it again later, use **Configure** on the integration."
+                    }
+                },
+                "abort": {
+                    "last_station": "This is the only station of its entry, so it cannot be removed here. Delete the entry from **Settings → Devices & services**, or reconfigure it to follow another river.",
+                    "entry_not_found": "This entry no longer exists."
+                }
+            }
+        },
+        "hydro_station_no_samples": {
+            "title": "Station {station} publishes no valid level",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Remove {station} from {river}",
+                        "description": "The ARPAV file of **{station}** ({river}) holds no valid water level for the last days (it is empty, lacks the level series, or holds only unavailable values). If the station is out of service for good, remove it from this entry; otherwise ignore this issue and it will disappear when the data return.\n\nThe station will be removed from this entry, together with its device and entities, and the entry will reload. Select **Submit** to confirm. To add it again later, use **Configure** on the integration."
+                    }
+                },
+                "abort": {
+                    "last_station": "This is the only station of its entry, so it cannot be removed here. Delete the entry from **Settings → Devices & services**, or reconfigure it to follow another river.",
+                    "entry_not_found": "This entry no longer exists."
+                }
+            }
+        },
+        "hydro_station_removed": {
+            "title": "Station {station} is no longer in the ARPAV registry",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Remove {station} from {river}",
+                        "description": "**{station}** ({river}) is no longer listed in the ARPAV registry of hydrometric stations, which Home Assistant reads once a day. The station may have been renamed or decommissioned. Remove it from this entry, or ignore this issue if you expect it to come back; it disappears when the station is listed again.\n\nThe station will be removed from this entry, together with its device and entities, and the entry will reload. Select **Submit** to confirm. To add it again later, use **Configure** on the integration."
+                    }
+                },
+                "abort": {
+                    "last_station": "This is the only station of its entry, so it cannot be removed here. Delete the entry from **Settings → Devices & services**, or reconfigure it to follow another river.",
+                    "entry_not_found": "This entry no longer exists."
+                }
+            }
+        }
     }
 }
