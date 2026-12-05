@@ -105,3 +105,43 @@ def test_ratchet_command_fails_on_lowered_tier(tmp_path, capsys, monkeypatch):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "lower than" in captured.err
+
+
+FIRST_RECORDED_RELEASE = (0, 15, 5)
+
+
+def test_every_published_stable_release_is_recorded():
+    """Each stable release of the changelog since the ratchet exists is in `released`.
+
+    The newest version may be missing: its entry is added by the first pull request
+    after its tag, while the changelog already names it from the preparation pull
+    request. 0.16.1 was once left out because its post-release step was folded into
+    the one of 0.16.2.
+    """
+    import re  # noqa: PLC0415
+    import tomllib  # noqa: PLC0415
+
+    root = SCRIPT.parents[1]
+    changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    stable = [
+        tuple(int(part) for part in version.split("."))
+        for version in re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, flags=re.MULTILINE)
+    ]
+    with (root / "pyproject.toml").open("rb") as handle:
+        released = tomllib.load(handle)["tool"]["arpav_meteo_idro"]["released"]
+    assert released, "[tool.arpav_meteo_idro.released] is empty"
+    assert all(re.fullmatch(r"\d+\.\d+\.\d+", version) for version in released), (
+        f"only stable x.y.z versions belong in [tool.arpav_meteo_idro.released]: {sorted(released)}"
+    )
+    recorded = {tuple(int(part) for part in version.split(".")) for version in released}
+    # fixed floor: the first release recorded when the ratchet was introduced, so that
+    # deleting the oldest entries cannot shrink the range that is checked
+    first = FIRST_RECORDED_RELEASE
+    assert first in recorded, "the first recorded release (0.15.5) must stay in the list"
+    newest = max(stable)
+    missing = [
+        ".".join(map(str, version))
+        for version in stable
+        if first <= version < newest and version not in recorded
+    ]
+    assert missing == [], f"stable releases missing from [tool.arpav_meteo_idro.released]: {missing}"
