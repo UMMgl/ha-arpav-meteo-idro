@@ -191,7 +191,7 @@ and its releases (one maintainer, no organisation).
 |---|---|---|---|---|---|
 | Secure Build – Build Process (formal, repeatable build) | Yes | [release.yml](../../.github/workflows/release.yml), actions pinned to full commit SHAs, tools and test requirements installed with `--require-hashes` ([requirements_test.txt](../../requirements_test.txt), [tests.yml](../../.github/workflows/tests.yml)); [Release run 44845687536](https://github.com/UMMgl/ha-arpav-meteo-idro/actions/runs/44845687536) | @UMMgl | 2026-11-21 |  |
 | Secure Build – Software Dependencies (BOM of applications, opportunistic analysis) | Yes | [SBOM (CycloneDX)](https://github.com/UMMgl/ha-arpav-meteo-idro/releases/download/0.16.0/ha-arpav-meteo-idro.cdx.json) in every release since 0.15.4; pip-audit and Dependabot ([dependabot.yml](../../.github/dependabot.yml)); no waivers | @UMMgl | 2026-11-21 |  |
-| Secure Deployment – Deployment Process (formalise the deployment, secure tooling) | Yes | Tag-triggered [release.yml](../../.github/workflows/release.yml) with the security gate on the tagged commit and the quality ratchet before publishing; [Release run 44845687536](https://github.com/UMMgl/ha-arpav-meteo-idro/actions/runs/44845687536); [SHA256SUMS](https://github.com/UMMgl/ha-arpav-meteo-idro/releases/download/0.16.0/SHA256SUMS) and [attestation](https://github.com/UMMgl/ha-arpav-meteo-idro/releases/download/0.16.0/ha-arpav-meteo-idro.intoto.jsonl) | @UMMgl | 2026-11-21 | The gate has not been shown blocking a release yet: G6 in [risk-assessment.md](risk-assessment.md), proposed 2027-01-31 (needs the maintainer's authorisation, it touches a tag) |
+| Secure Deployment – Deployment Process (formalise the deployment, secure tooling) | Yes | Tag-triggered [release.yml](../../.github/workflows/release.yml) with the security gate on the tagged commit and the quality ratchet before publishing; [Release run 44845687536](https://github.com/UMMgl/ha-arpav-meteo-idro/actions/runs/44845687536); [SHA256SUMS](https://github.com/UMMgl/ha-arpav-meteo-idro/releases/download/0.16.0/SHA256SUMS) and [attestation](https://github.com/UMMgl/ha-arpav-meteo-idro/releases/download/0.16.0/ha-arpav-meteo-idro.intoto.jsonl) | @UMMgl | 2026-11-21 | The gate was shown blocking a release on 2026-12-05: [Release run 47548898287](https://github.com/UMMgl/ha-arpav-meteo-idro/actions/runs/47548898287) (G6 in [risk-assessment.md](risk-assessment.md), closed; no tag needed) |
 | Secure Deployment – Secret Management (limit access to production secrets) | Yes | The project has no runtime secrets; release uses the workflow `GITHUB_TOKEN` and OIDC with narrow `permissions:`. One private key per GitHub App, kept in a single protected private store (multi-factor authentication, single user), never in the repository or in CI secrets; handling, rotation and revocation in [risk-assessment.md](risk-assessment.md) ("App credentials") | @UMMgl | 2026-11-21 | First key rotation due 2027-11 (G7) |
 | Defect Management – Defect Tracking (structured tracking of security defects) | Yes | GitHub issues, code scanning alerts, private vulnerability reports; response targets in [SECURITY.md](../../SECURITY.md) | @UMMgl | 2026-11-21 |  |
 | Defect Management – Metrics and Feedback (review recorded defects, derive quick wins) | Yes | Scorecard findings turned into issues #24–#27 ([#21](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/21)), all closed; gaps G1-G10 with due dates in [risk-assessment.md](risk-assessment.md) | @UMMgl | 2026-11-21 | Repeat at each quarterly review |
@@ -231,9 +231,9 @@ Open points of the baseline:
   maintainer (2026-11-21).
 * *Deep Understanding* (No): guided manual review of the parser planned for
   0.17, or accepted as a No.
-* Requirement still open behind the Yes ratings: the negative proof of the
-  release gate (SR-14, G6); SR-3 (G1) was closed on 2026-11-26 and SR-8 (G2)
-  on 2026-11-28 (pull request [#95](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/95), merge `f3d29e7`).
+* No requirement is open behind the Yes ratings: the negative proof of the
+  release gate (SR-14, G6) was shown on 2026-12-05; SR-3 (G1) was closed on
+  2026-11-26 and SR-8 (G2) on 2026-11-28 (pull request [#95](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/95), merge `f3d29e7`).
 
 ## 3. Risk assessment and exercises
 
@@ -247,12 +247,12 @@ Open points of the baseline:
 
 | Gap | Where it is tracked | Target |
 |---|---|---|
-| Security checks as release gate on the tagged SHA | Done: [release.yml](../../.github/workflows/release.yml), [Release run 44845687536](https://github.com/UMMgl/ha-arpav-meteo-idro/actions/runs/44845687536); a negative test is G6 in [risk-assessment.md](risk-assessment.md) | 2027-01-31 (proposed) |
+| Security checks as release gate on the tagged SHA | Done: [release.yml](../../.github/workflows/release.yml), [Release run 44845687536](https://github.com/UMMgl/ha-arpav-meteo-idro/actions/runs/44845687536); negative test (G6, closed): [Release run 47548898287](https://github.com/UMMgl/ha-arpav-meteo-idro/actions/runs/47548898287) failed the gate and published nothing, [control run 47546662560](https://github.com/UMMgl/ha-arpav-meteo-idro/actions/runs/47546662560) | Done on 2026-12-05 |
 | Hash-pinned test requirements (Scorecard alerts #2, #3, #8) | Done: `requirements_test.txt` is compiled with hashes and installed with `--require-hashes` ([tests.yml](../../.github/workflows/tests.yml)) | |
 | Weather part on the Home Assistant session | Done in 0.16.0 ([CHANGELOG.md](../../CHANGELOG.md)); back-off and concurrency limit for the weather and METAR parts: done on 2026-11-28 (G2, [#95](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/95), merge `f3d29e7`) | |
 | Download size limit for XML and JSON responses | Done on 2026-11-26: [http_limits.py](../../custom_components/arpav_meteo_idro/http_limits.py), pull request [#83](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/83) (G1 in [risk-assessment.md](risk-assessment.md), SR-3 in [security-requirements.md](security-requirements.md)) | |
 | Risk analysis, threat list, simulated vulnerability report | Done (drafts) on 2026-11-21: section 3 above | |
-| Security requirements and design principles | Done on 2026-11-21: [security-requirements.md](security-requirements.md), [design-principles.md](design-principles.md); open requirement SR-14 negative proof (G6); SR-3 (G1) closed on 2026-11-26, SR-8 (G2) on 2026-11-28 | See the gaps |
+| Security requirements and design principles | Done on 2026-11-21: [security-requirements.md](security-requirements.md), [design-principles.md](design-principles.md); SR-14 negative proof (G6) closed on 2026-12-05; SR-3 (G1) closed on 2026-11-26, SR-8 (G2) on 2026-11-28 | See the gaps |
 | Backup contact | Closed: none, decided by the maintainer on 2026-11-21 (G9); residual risk R12 | Quarterly review |
 | SAMM baseline validation | Done: validated by the maintainer on 2026-11-21 (section 2 above); tracked in [#28](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/28) | |
 | First dated review of the register | [#28](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/28) | 2027-02-16 |
