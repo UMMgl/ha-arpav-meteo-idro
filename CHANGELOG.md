@@ -1,6 +1,9 @@
 ## [Unreleased]
 
-## [0.16.4] - 2026-12-05
+## [0.16.4] - 2026-12-06
+### :lock: Security
+- **supply chain**: the CI and security tooling locks (`requirements_ci.txt`, `requirements_security.txt`) install filelock 4.3.0 instead of 4.2.10, which has 30 known advisories published on 2026-12-05; the tooling is never installed in Home Assistant nor shipped in the release (#143)
+
 ### :gem: Quality
 - **release**: the structural test of the release gate dry run also fails when `release.yml` loses its manual trigger (`workflow_dispatch`), without which the dry-run job can never run, or when the security gate job gets a condition that could skip it and make every dry run skip as well (#113, #132)
 
