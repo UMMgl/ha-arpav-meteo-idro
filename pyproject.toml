@@ -32,6 +32,7 @@ release_tier = "silver"
 "0.16.1" = "silver"
 "0.16.2" = "silver"
 "0.16.3" = "silver"
+"0.16.4" = "silver"
 
 [tool.mypy]
 # Strict typing, phase A of the Platinum rule strict-typing: only the modules that

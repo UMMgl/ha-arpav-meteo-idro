@@ -73,7 +73,7 @@ Minimum release tier: **Silver**.
 - [x] Exact version comment for the pinned release action ([#106](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/106)); release
   preparation ([#108](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/108)).
 
-## 0.16.4 – Consolidation (to be published, December 2026)
+## 0.16.4 – Consolidation (released 2026-12-06)
 
 Minimum release tier: **Silver**. Published as its own release (decided on
 2026-11-30). Milestone
@@ -85,9 +85,9 @@ Minimum release tier: **Silver**. Published as its own release (decided on
 - [x] **Strict typing, phase A:** the modules that do not import Home Assistant
   (`const`, `hydro`, `hydro_topology`, `provenance`, `thresholds`) pass
   `mypy --strict`, and the Lint job runs it.
-- [ ] **Post-release bookkeeping** for 0.16.3, and 0.16.1, which was never recorded,
+- [x] **Post-release bookkeeping** for 0.16.3, and 0.16.1, which was never recorded,
   with a test that no stable release is left out ([#112](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/112), PR [#121](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/121)).
-- [ ] **Follow-ups of the review of #99:** the test requires the
+- [x] **Follow-ups of the review of #99:** the test requires the
   `workflow_dispatch` trigger ([#113](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/113)); the `gate-proof` comment names the dropped
   `changelog` clause, a workflow change ([#114](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/114), PR [#122](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/122)); security documentation
   line links and G6 method ([#111](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/111), merged), then what is left ([#115](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/115)).
@@ -111,8 +111,11 @@ Minimum release tier: **Gold**. Milestone [0.17.0](https://github.com/UMMgl/ha-a
 - [ ] **Repair issues** ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)): a hydrometric station
   silent for 72 hours or gone from the ARPAV registry, with a fix flow that removes
   it from the entry; a weather station that stops publishing.
-- [ ] **Rainfall context** over several time windows, design only in this release
-  ([#47](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/47)).
+- [ ] **Rainfall context** over several time windows
+  ([#47](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/47)): correct accumulation with strict completeness, provenance
+  of each value, `measurement` state class for the windows, documentation and
+  notification examples (decided by the maintainer on 2026-12-05). A 48-hour window,
+  disabled by default, only if the data depth is confirmed; 72 hours deferred.
 - [ ] **Re-evaluate ClusterFuzzLite** (fuzzing is currently covered by property
   tests of the XML parser only; [#118](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/118)).
 - [ ] First quarterly review of the evidence register, February 2027 ([#119](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/119)).
