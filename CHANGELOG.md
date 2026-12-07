@@ -1,6 +1,7 @@
 ## [Unreleased]
 ### :gem: Quality
 - **tests**: the Home Assistant tests run on Home Assistant 2026.12.0 with `pytest-homeassistant` 2026.12.0, the test package that Home Assistant core now publishes, instead of `pytest-homeassistant-custom-component` 0.13.375 (Home Assistant 2026.10.4), which its maintainer declared broken from 2026.12 and cannot even load there (it imports `httpx` before Home Assistant installs its `httpx2` alias and uses `logger` internals removed in 2026.12). Helpers are imported from `pytest_homeassistant.common`; the respx pytest plugin is disabled (`-p no:respx`) as the package requires; the Pillow override of the test lock is no longer needed, because Home Assistant 2026.12.0 ships Pillow 13.0.0. Same 678 tests, all passing
+- **hydro**: the device of a station deselected in the options is removed with `async_remove_device` instead of `async_update_device(remove_config_entry_id=...)`, which Home Assistant reports as deprecated (a device now belongs to a single config entry) and stops accepting in 2027.8.0. Same behaviour: the device and its entities of that station disappear, those of the other stations and of other entries stay; the test also checks that Home Assistant no longer logs the deprecation (#147)
 
 ### :wrench: Chores
 - **release**: record 0.16.4 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.4 released and the rainfall context decided for 0.17.0
