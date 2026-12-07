@@ -62,8 +62,10 @@ not merged.
 - Tests live in `tests/` and use pytest; run them with `python -m pytest tests`.
 - The ARPAV XML parser (`hydro.py`) is tested without Home Assistant
   (`tests/test_hydro.py`) and fuzzed with Hypothesis (`tests/test_hydro_fuzz.py`).
-- The Home Assistant tests use `pytest-homeassistant-custom-component` and run on
-  Linux (as in CI); on Windows run the parser tests with
+- The Home Assistant tests use `pytest-homeassistant`, the test package that Home
+  Assistant core publishes with the same version as `homeassistant` (keep the two
+  on the same release), and import its helpers from `pytest_homeassistant.common`.
+  They run on Linux (as in CI); on Windows run the parser tests with
   `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_hydro.py tests/test_hydro_fuzz.py`.
 - Recorded ARPAV documents for the tests are in `tests/fixtures/`; never call the
   live ARPAV services from tests.
@@ -73,7 +75,7 @@ There is no development container: develop in a local virtual environment
 (`python -m venv .venv`, then install `requirements_test.txt`) and let CI run the
 full suite on Linux. `requirements_test.txt` is a hash-pinned lock compiled from
 `requirements_test.in`; regenerate it with
-`uv pip compile --generate-hashes --python-version 3.14.10 --python-platform linux requirements_test.in -o requirements_test.txt`. Add `--upgrade` to refresh the pinned versions (Python 3.14.2+ is required by current Home Assistant).
+`uv pip compile --generate-hashes --python-version 3.14.10 --python-platform linux --override requirements_test.overrides requirements_test.in -o requirements_test.txt`. Add `--upgrade` to refresh the pinned versions (Python 3.14.2+ is required by current Home Assistant).
 
 ## Report bugs using GitHub's [issues](../../issues)
 

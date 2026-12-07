@@ -14,11 +14,11 @@ from unittest.mock import patch
 import pytest
 
 pytest.importorskip("fcntl")  # Home Assistant tests need a POSIX system
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 from homeassistant import config_entries  # noqa: E402
 from homeassistant.data_entry_flow import FlowResultType  # noqa: E402
-from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
+from pytest_homeassistant.common import MockConfigEntry  # noqa: E402
 
 from custom_components.arpav_meteo_idro import config_flow as flow  # noqa: E402
 from custom_components.arpav_meteo_idro.const import API_BASE, DOMAIN  # noqa: E402
