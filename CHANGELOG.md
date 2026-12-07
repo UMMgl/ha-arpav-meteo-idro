@@ -2,6 +2,9 @@
 ### :wrench: Chores
 - **release**: record 0.16.4 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.4 released and the rainfall context decided for 0.17.0
 
+### :memo: Documentation
+- **roadmap**: the research backlog also lists #61 (flood-peak travel times between Bacchiglione gauges) and #72 (observed southern lagoon and coastal water levels and wind), open explorations with no release attached
+
 ## [0.16.4] - 2026-12-06
 ### :lock: Security
 - **supply chain**: the CI and security tooling locks (`requirements_ci.txt`, `requirements_security.txt`) install filelock 4.3.0 instead of 4.2.10, which has 30 known advisories published on 2026-12-05; the tooling is never installed in Home Assistant nor shipped in the release (#143)
