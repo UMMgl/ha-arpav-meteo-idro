@@ -73,3 +73,26 @@ def test_only_the_gate_proof_job_reacts_to_a_manual_run():
     for name, job in load_jobs().items():
         if name != "gate-proof":
             assert "workflow_dispatch" not in str(job.get("if", "")), name
+
+
+def load_triggers() -> dict:
+    """Return the triggers of release.yml (PyYAML parses the ``on`` key as ``True``)."""
+    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    return document.get(True, document.get("on")) or {}
+
+
+def test_release_workflow_can_be_run_by_hand():
+    """Without the manual trigger the dry-run job is unreachable and proves nothing."""
+    assert "workflow_dispatch" in load_triggers()
+
+
+def test_security_gate_always_runs():
+    """A condition or a dependency on the security job could skip it, and the dry run with it.
+
+    A negative proof is read as: ``security`` ends in ``failure`` (not ``skipped``) and
+    ``gate-proof`` is ``skipped``, with a green control run on the same base commit.
+    """
+    security = load_jobs()["security"]
+    assert "if" not in security
+    # a failed job in ``needs`` would skip the security gate just as well
+    assert "needs" not in security
