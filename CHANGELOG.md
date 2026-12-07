@@ -1,4 +1,7 @@
 ## [Unreleased]
+### :gem: Quality
+- **hydro**: the device of a station deselected in the options is removed with `async_remove_device` instead of `async_update_device(remove_config_entry_id=...)`, which Home Assistant reports as deprecated (a device now belongs to a single config entry) and stops accepting in 2027.8.0. Same behaviour: the device and its entities of that station disappear, those of the other stations and of other entries stay; the test also checks that Home Assistant no longer logs the deprecation (#147)
+
 ### :wrench: Chores
 - **release**: record 0.16.4 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.4 released and the rainfall context decided for 0.17.0
 
