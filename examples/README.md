@@ -67,6 +67,23 @@ names them after its language at the time the stations were added
    editor**, and add the file as a new item under `views:` (or create a new
    dashboard and paste it as its only view).
 
+### Before you paste: code and third-party cards
+
+* **The river dashboards contain JavaScript.** Their charts use the
+  `data_generator` option of the ApexCharts card: short functions that run in
+  your browser, with the rights of your dashboard session, to read the
+  `samples_24h` attribute. The files in this repository only read numbers from
+  the integration's sensors and fetch nothing from the network. Review a
+  dashboard YAML like code before pasting it, above all one that comes from
+  somewhere else: any `data_generator` can run any script.
+* **ApexCharts card and card-mod are third-party code** that runs with full
+  access to your dashboards. They are not part of this integration and are not
+  pinned or checked by it: install them from HACS, trust their authors, and keep
+  them updated. card-mod is used for one layout rule only
+  (`#graph-wrapper { min-width: 0; }`, see the details under *River dashboard*).
+* The **map**, the **river network schematic** and the **wind view** use
+  built-in cards only and contain no JavaScript.
+
 ## River dashboard
 
 The **basic** view has the table, 24-hour charts (10-minute samples) and
