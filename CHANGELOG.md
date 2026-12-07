@@ -1,4 +1,6 @@
 ## [Unreleased]
+### :wrench: Chores
+- **release**: record 0.16.4 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.4 released and the rainfall context decided for 0.17.0
 
 ## [0.16.4] - 2026-12-06
 ### :lock: Security
