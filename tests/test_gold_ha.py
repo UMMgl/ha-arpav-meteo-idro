@@ -9,14 +9,14 @@ from types import SimpleNamespace
 import pytest
 
 pytest.importorskip("fcntl")  # Home Assistant tests need a POSIX system
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 from homeassistant.components.diagnostics import REDACTED  # noqa: E402
 from homeassistant.exceptions import ServiceValidationError  # noqa: E402
 from homeassistant.helpers import device_registry as dr  # noqa: E402
 from homeassistant.helpers import entity_registry as er  # noqa: E402
 from homeassistant.helpers.update_coordinator import UpdateFailed  # noqa: E402
-from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
+from pytest_homeassistant.common import MockConfigEntry  # noqa: E402
 
 from custom_components.arpav_meteo_idro import (  # noqa: E402
     ArpavRuntimeData,
