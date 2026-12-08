@@ -60,6 +60,9 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+# pytest-homeassistant: let Home Assistant install its httpx alias (httpx -> httpx2)
+# before respx is imported; the HTTP mocks still use respx, only its plugin is off
+addopts = "-p no:respx"
 
 [tool.coverage.run]
 # tests/test_hydro.py loads hydro.py by file path under another module name:
