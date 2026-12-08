@@ -174,13 +174,13 @@ sections:
   column_span: 2
   cards:
   - type: heading
-    heading: Livelli ARPAV (monte → valle)
+    heading: ARPAV levels (upstream → downstream)
   - type: markdown
     content: '{%- set dot = {''below_g1'':''#2e7d32'',''g1_g2'':''#fbc02d'',''g2_g3'':''#ef6c00'',''above_g3'':''#c62828''} -%}
 
       {%- set arrow = {''rising'':''mdi:arrow-top-right-thick'',''steady'':''mdi:arrow-right-thick'',''falling'':''mdi:arrow-bottom-right-thick''} -%}
 
-      | Stazione | Livello | Stato | Età (min) | Trend |
+      | Station | Level | Status | Age (min) | Trend |
 
       |---|---:|:---:|---:|:---:|
 
@@ -199,22 +199,22 @@ sections:
   column_span: 2
   cards:
   - type: heading
-    heading: Legenda
+    heading: Legend
     heading_style: subtitle
   - type: markdown
-    content: '<small>**Grafici**: area blu sotto G1, gialla oltre G1, arancione oltre G2, rossa oltre G3; scala normalizzata con G1 al 60% e G3 al 90% dell''altezza (si allarga se il livello esce); i buchi
-      sono misure mancanti.<br>**Stato**: <font color="#2e7d32">⬤</font> sotto G1 · <font color="#fbc02d">⬤</font> G1–G2 · <font color="#ef6c00">⬤</font> G2–G3 · <font color="#c62828">⬤</font> da G3 · <font
-      color="#9e9e9e">⬤</font> soglie non pubblicate · <font color="#9e9e9e">◯</font> dato mancante o vecchio.<br>**Trend**: ultime 4 misure; freccia inclinata e variazione in cm da ±5 cm.<br>Livelli rispetto
-      allo zero idrometrico locale: non confrontabili tra stazioni. Stazioni monitorate mostrate da monte a valle (ordine candidato).<br>_Fonte: ARPAV, dati automatici non validati, CC BY 4.0. Non è un
-      servizio di allerta._</small>'
+    content: '<small>**Charts**: blue area below G1, yellow above G1, orange above G2, red above G3; normalized scale with G1 at 60% and G3 at 90% of the height (it widens if the level leaves it); gaps
+      are missing measurements.<br>**Status**: <font color="#2e7d32">⬤</font> below G1 · <font color="#fbc02d">⬤</font> G1–G2 · <font color="#ef6c00">⬤</font> G2–G3 · <font color="#c62828">⬤</font> from
+      G3 · <font color="#9e9e9e">⬤</font> thresholds not published · <font color="#9e9e9e">◯</font> missing or old data.<br>**Trend**: last 4 measurements; slanted arrow and change in cm from ±5 cm.<br>Levels
+      refer to the local hydrometric zero: not comparable between stations. Monitored stations are shown from upstream to downstream (candidate order).<br>_Source: ARPAV, automatic non-validated data, CC
+      BY 4.0. Not a warning service._</small>'
 - type: grid
   column_span: 4
   cards:
   - type: heading
-    heading: Stazioni monitorate da monte a valle (con soglie)
+    heading: Monitored stations from upstream to downstream (with thresholds)
   - type: tile
-    entity: input_select.bacchiglione_periodo_grafici
-    name: Periodo
+    entity: input_select.bacchiglione_chart_period
+    name: Period
     hide_state: true
     features:
     - type: select-options
@@ -227,21 +227,21 @@ sections:
     visibility:
     - &id001
       condition: state
-      entity: input_select.bacchiglione_periodo_grafici
-      state: Ultima ora
+      entity: input_select.bacchiglione_chart_period
+      state: Last 6 hours
     - &id002
       condition: screen
       media_query: '(min-width: 768px)'
     cards:
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte Marchese
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -296,7 +296,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -348,14 +348,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Vicenza
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -410,7 +410,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -462,14 +462,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Longare
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -524,7 +524,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -576,14 +576,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Montegalda
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -638,7 +638,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -690,14 +690,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Padova Voltabarozzo
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -710,7 +710,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -736,14 +736,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte San Nicolò
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -756,7 +756,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -782,14 +782,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Bovolenta
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -844,7 +844,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -905,14 +905,14 @@ sections:
       media_query: '(max-width: 767px)'
     cards:
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte Marchese
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -967,7 +967,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -1019,14 +1019,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Vicenza
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1081,7 +1081,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -1133,14 +1133,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Longare
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1195,7 +1195,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -1247,14 +1247,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Montegalda
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1309,7 +1309,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -1361,14 +1361,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Padova Voltabarozzo
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1381,7 +1381,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -1407,14 +1407,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte San Nicolò
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1427,7 +1427,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -1453,14 +1453,14 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Bovolenta
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1515,7 +1515,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -1572,8 +1572,8 @@ sections:
     visibility:
     - &id003
       condition: state
-      entity: input_select.bacchiglione_periodo_grafici
-      state: Ultimo giorno
+      entity: input_select.bacchiglione_chart_period
+      state: Last day
     - *id002
     cards:
     - type: custom:apexcharts-card
@@ -1584,7 +1584,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1631,7 +1631,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -1690,7 +1690,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1737,7 +1737,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -1796,7 +1796,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1843,7 +1843,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -1902,7 +1902,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -1949,7 +1949,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -2008,7 +2008,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2019,7 +2019,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -2052,7 +2052,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2063,7 +2063,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -2096,7 +2096,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2143,7 +2143,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -2209,7 +2209,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2256,7 +2256,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -2315,7 +2315,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2362,7 +2362,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -2421,7 +2421,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2468,7 +2468,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -2527,7 +2527,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2574,7 +2574,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -2633,7 +2633,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2644,7 +2644,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -2677,7 +2677,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2688,7 +2688,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -2721,7 +2721,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2768,7 +2768,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -2825,8 +2825,8 @@ sections:
     visibility:
     - &id006
       condition: state
-      entity: input_select.bacchiglione_periodo_grafici
-      state: Ultima settimana
+      entity: input_select.bacchiglione_chart_period
+      state: Last week
     - *id002
     cards:
     - type: custom:apexcharts-card
@@ -2837,7 +2837,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2890,7 +2890,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -2949,7 +2949,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -2999,7 +2999,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -3058,7 +3058,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3108,7 +3108,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -3167,7 +3167,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3217,7 +3217,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -3276,7 +3276,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3287,7 +3287,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -3320,7 +3320,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3331,7 +3331,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -3364,7 +3364,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3414,7 +3414,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -3480,7 +3480,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3530,7 +3530,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -3589,7 +3589,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3639,7 +3639,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -3698,7 +3698,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3748,7 +3748,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -3807,7 +3807,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3857,7 +3857,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -3916,7 +3916,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3927,7 +3927,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -3960,7 +3960,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -3971,7 +3971,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -4004,7 +4004,7 @@ sections:
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Livello
+        name: Level
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4054,7 +4054,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -4111,8 +4111,8 @@ sections:
     visibility:
     - &id007
       condition: state
-      entity: input_select.bacchiglione_periodo_grafici
-      state: Ultimo mese
+      entity: input_select.bacchiglione_chart_period
+      state: Last month
     - *id002
     cards:
     - type: custom:apexcharts-card
@@ -4123,7 +4123,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4137,7 +4137,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -4196,7 +4196,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4210,7 +4210,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -4269,7 +4269,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4283,7 +4283,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -4342,7 +4342,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4356,7 +4356,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -4415,7 +4415,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4429,7 +4429,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -4462,7 +4462,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4476,7 +4476,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -4509,7 +4509,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4523,7 +4523,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -4589,7 +4589,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4603,7 +4603,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -4662,7 +4662,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_vicenza_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4676,7 +4676,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -4735,7 +4735,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_longare_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4749,7 +4749,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -4808,7 +4808,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_montegalda_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4822,7 +4822,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -4881,7 +4881,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4895,7 +4895,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -4928,7 +4928,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4942,7 +4942,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -4975,7 +4975,7 @@ sections:
         show_states: false
       series:
       - entity: sensor.bacchiglione_a_bovolenta_water_level
-        name: Media oraria
+        name: Hourly mean
         type: area
         color: '#1e88e5'
         opacity: 0.35
@@ -4989,7 +4989,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -5044,7 +5044,7 @@ sections:
   column_span: 4
   cards:
   - type: heading
-    heading: Ultime 72 ore, medie orarie dal Recorder
+    heading: Last 72 hours, hourly means from the Recorder
   - type: custom:apexcharts-card
     graph_span: 72h
     header:
@@ -5053,7 +5053,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_ponte_marchese_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -5067,7 +5067,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~-3.4
       max: ~3.93
     apex_config:
@@ -5126,7 +5126,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_vicenza_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -5140,7 +5140,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~-1.8
       max: ~6.2
     apex_config:
@@ -5199,7 +5199,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_longare_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -5213,7 +5213,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~-1.2
       max: ~7.13
     apex_config:
@@ -5272,7 +5272,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_montegalda_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -5286,7 +5286,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~-4.0
       max: ~7.67
     apex_config:
@@ -5345,7 +5345,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_padova_voltabarozzo_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -5359,7 +5359,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: '|-0.5|'
       max: ~10
     apex_config:
@@ -5392,7 +5392,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_ponte_san_nicolo_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -5406,7 +5406,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: '|-0.5|'
       max: '|+0.5|'
     apex_config:
@@ -5439,7 +5439,7 @@ sections:
       show_states: false
     series:
     - entity: sensor.bacchiglione_a_bovolenta_water_level
-      name: Media oraria
+      name: Hourly mean
       type: area
       color: '#1e88e5'
       opacity: 0.35
@@ -5453,7 +5453,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~2.5
       max: ~7.5
     apex_config:

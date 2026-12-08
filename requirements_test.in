@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-pytest-homeassistant-custom-component
+# pytest-homeassistant is the test package of Home Assistant core, released with the
+# same version as homeassistant: keep the two on the same release (upgrade together)
+pytest-homeassistant
+homeassistant
 defusedxml>=0.7.1
 astral
 pytz
