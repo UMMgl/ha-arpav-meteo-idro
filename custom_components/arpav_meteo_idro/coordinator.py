@@ -114,22 +114,17 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
     async def _async_fetch_weather(self):
         """Fetch the latest data from the API."""
         _LOGGER.debug("Fetching data")
-        sensor_response = self.fetch_station_data(self.station_id)
-        forecast_response = _fetch_forecast_data(self.hass, self.zone_id)
-        ozone_response = self.fetch_air_quality_data(
-            self.ozone_station_id, 'O3') if self.ozone_station_id and self.ozone_station_id != "None" else None
-        pm10_response = self.fetch_air_quality_data(
-            self.pm10_station_id, 'PM10') if self.pm10_station_id and self.pm10_station_id != "None" else None
-        pm25_response = self.fetch_air_quality_data(
-            self.pm25_station_id, 'PM2.5') if self.pm25_station_id and self.pm25_station_id != "None" else None
+        # One request after the other, each coroutine created only when it is awaited:
+        # if one fails, the later ones are never created (none is left pending) and no
+        # further request reaches ARPAV during an outage.
+        sensor_data, sensor_data_raw, sources = await self.fetch_station_data(self.station_id)
+        forecast_data, forecast_raw = await _fetch_forecast_data(self.hass, self.zone_id)
 
-        sensor_data, sensor_data_raw, sources = await sensor_response
-        forecast_data, forecast_raw = await forecast_response
-
-        for key, response in (("pm10", pm10_response),
-                              ("pm25", pm25_response),
-                              ("ozone", ozone_response)):
-            latest = await response if response else None
+        for key, station_id, parametro in (("pm10", self.pm10_station_id, "PM10"),
+                                           ("pm25", self.pm25_station_id, "PM2.5"),
+                                           ("ozone", self.ozone_station_id, "O3")):
+            configured = station_id and station_id != "None"
+            latest = await self.fetch_air_quality_data(station_id, parametro) if configured else None
             sensor_data[key] = latest.get("MEDIA", None) if latest else None
             if latest:
                 sources[key] = Provenance(
