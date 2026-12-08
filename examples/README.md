@@ -13,7 +13,7 @@ your stations show up at once; for another river, regenerate them with the
 <a href="../docs/images/bacchiglione_dashboard.png"><img src="../docs/images/thumb_dashboard.png" alt="River dashboard: table of the stations with level, alert status, trend and time, a legend, a period selector and one level chart per station from upstream to downstream, with the G1-G3 alert thresholds"></a>
 
 **[River dashboard](#river-dashboard)**<br>
-Table of the stations, legend, alert badges, period selector (hour, day,
+Table of the stations, legend, alert badges, period selector (6 hours, day,
 week, month) and one chart per station against its alert thresholds.<br>
 <sub>Needs ApexCharts card, card-mod and one helper.</sub>
 </td>
@@ -46,11 +46,16 @@ diversion at Voltabarozzo and the Cagnola confluence.<br>
 | Map | [`hydro_map_bacchiglione.yaml`](hydro_map_bacchiglione.yaml) | [`…_it.yaml`](hydro_map_bacchiglione_it.yaml) |
 | Schematic | [`hydro_network_bacchiglione.yaml`](hydro_network_bacchiglione.yaml) + [PNG](hydro_network_bacchiglione.png) | same |
 | Wind at Chioggia - Sant'Anna | [`wind_downstream_bacchiglione.yaml`](wind_downstream_bacchiglione.yaml) | [`…_it.yaml`](wind_downstream_bacchiglione_it.yaml) |
-| Helper for the full dashboard | [`helpers_bacchiglione.yaml`](helpers_bacchiglione.yaml) | same |
+| Helper for the full dashboard | [`helpers_bacchiglione_en.yaml`](helpers_bacchiglione_en.yaml) | [`helpers_bacchiglione.yaml`](helpers_bacchiglione.yaml) |
 
 Pick the file that matches the language of your entity IDs: Home Assistant
 names them after its language at the time the stations were added
 (`…_status` in English, `…_stato` in Italian).
+The language of the texts of a view (headings, table, legend, period labels)
+follows the same file, so the two cannot be mixed by choosing a file: if your
+entity IDs are English but you want Italian texts (or the other way round), take
+the file that matches your IDs and translate the texts in it, or regenerate the
+view with the [generator](#make-them-for-your-river) and edit them.
 
 </td>
 </tr>
@@ -60,9 +65,27 @@ names them after its language at the time the stations were added
 
 1. **Install the cards it needs** (river dashboard only): in HACS search
    **ApexCharts card** and **card-mod**, download both, then reload the browser.
-2. **Create the helper** (full river dashboard only): add the `input_select` in
-   [`helpers_bacchiglione.yaml`](helpers_bacchiglione.yaml), or create the same
-   helper from **Settings → Devices & services → Helpers**.
+2. **Create the helper** (full river dashboard only): add the `input_select` of
+   [`helpers_bacchiglione_en.yaml`](helpers_bacchiglione_en.yaml) for the
+   English view or of [`helpers_bacchiglione.yaml`](helpers_bacchiglione.yaml)
+   for the Italian one, or create the same helper from **Settings → Devices &
+   services → Helpers**. The options, spelled exactly like this, are `Last 6
+   hours`, `Last day`, `Last week` and `Last month` (helper
+   `input_select.bacchiglione_chart_period`) in English, `Ultime 6 ore`,
+   `Ultimo giorno`, `Ultima settimana` and `Ultimo mese` (helper
+   `input_select.bacchiglione_periodo_grafici`) in Italian.
+
+   > **Already have the English view with the Italian helper?** The English
+   > view now uses its own helper, `input_select.bacchiglione_chart_period`:
+   > create it from `helpers_bacchiglione_en.yaml` (the Italian helper is not
+   > used by the English view any more and can be deleted).
+   >
+   > **Already have the helper from an earlier version?** The first option used
+   > to be `Ultima ora` (last hour) and is now `Ultime 6 ore` (last 6 hours).
+   > Edit the helper (**Settings → Devices & services → Helpers → Bacchiglione
+   > periodo grafici → Settings → Options**) and rename that option, or the
+   > 6-hour charts are never shown. The 10-minute samples of the last 6 hours
+   > show the trend that a single hour did not.
 3. **Paste the view**: open a dashboard, **Edit dashboard → ⋮ → Raw configuration
    editor**, and add the file as a new item under `views:` (or create a new
    dashboard and paste it as its only view).
@@ -88,7 +111,7 @@ names them after its language at the time the stations were added
 
 The **basic** view has the table, 24-hour charts (10-minute samples) and
 72-hour hourly means from the Recorder. The **full** view adds the legend,
-alert badges and the period selector (hour, day, week, month).
+alert badges and the period selector (6 hours, day, week, month).
 
 The table lists the configured stations of the river (level, status dot, age of
 the observation, trend arrow, read from the Status sensor attributes); the
@@ -97,7 +120,7 @@ screens and stacked on phones, with missing measurements left as gaps. The
 24-hour charts draw every 10-minute sample from the `samples_24h` attribute
 through the ApexCharts `data_generator` (the other periods of the full views
 use the Recorder). The 72-hour view shows hourly means from the Recorder,
-including recovered hours. The last hour and the last day are drawn from
+including recovered hours. The last 6 hours and the last day are drawn from
 `samples_24h`; headers show two decimals, like the table.
 
 The charts use a **normalized scale**: the first alert threshold (G1) at 60%
@@ -107,6 +130,13 @@ own thresholds. The Status sensor exposes this scale as `chart_min_m` and
 axis ceiling, see [Options](../docs/rivers.md#options)). The area is blue
 below G1 and yellow, orange, red above G1, G2, G3, filled from the bottom of
 the axis (negative levels are real values).
+
+Every chart shows its **vertical scale in metres**, with two decimals, so a
+level can be read off the chart as well as from the header. If the scale takes
+too much room in the narrow charts of the side-by-side row on wide screens,
+regenerate the views with `--y-axis no-row` (scale only on phones and in the
+72-hour charts) or `--y-axis off` (no scale), see
+[Make them for your river](#make-them-for-your-river).
 
 <details>
 <summary>Two details of the views are deliberate (read before adapting the YAML)</summary>
@@ -205,9 +235,13 @@ The dashboard views are generated by
 river, edit its `STATIONS` list (station ID, device name as ARPAV writes it, and
 the G1-G3 thresholds ARPAV publishes or `None`, upstream first) and run
 `python examples/generate_hydro_dashboard.py --lang it --full > view.yaml`:
-`--lang en|it` picks the language of the entity IDs and `--full` the full view;
+`--lang en|it` picks the language of the entity IDs and of the texts of the
+view (headings, table, legend, period labels) and `--full` the full view;
 for a station without published thresholds, `--chart-max 334=10` sets the axis
 ceiling (the same value as the integration option).
+`--y-axis all|no-row|off` chooses where the vertical scale is shown: on every
+chart (default), on every chart except the side-by-side row of wide screens, or
+nowhere.
 
 ---
 

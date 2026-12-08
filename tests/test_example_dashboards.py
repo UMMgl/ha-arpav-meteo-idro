@@ -113,9 +113,9 @@ def test_basic_views_keep_the_layout_switch_on_containers():
         assert all([v["condition"] for v in c["visibility"]] == ["screen"] for c in containers)
 
 
-def test_last_hour_is_drawn_from_the_samples_with_threshold_variants():
-    """The last hour uses samples_24h, carries the last value to the end, and cuts at each threshold."""
-    cards = [c for c, _ in apex_cards("hydro_dashboard_bacchiglione_full.yaml") if c["graph_span"] == "1h"]
+def test_last_6_hours_are_drawn_from_the_samples_with_threshold_variants():
+    """The last 6 hours use samples_24h, carries the last value to the end, and cuts at each threshold."""
+    cards = [c for c, _ in apex_cards("hydro_dashboard_bacchiglione_full.yaml") if c["graph_span"] == "6h"]
     with_thresholds = [c for c in cards if len(c["series"]) == 4]
     assert len(cards) == 14 and len(with_thresholds) == 10
     for card in cards:
@@ -178,3 +178,121 @@ def test_wind_examples_do_not_claim_a_position_relative_to_the_mouth():
         assert not mouth.search(yaml.safe_load(read(name))["title"])
         assert not mouth.search(" ".join(read(name).splitlines()[:3]))
     assert not mouth.search([line for line in readme.splitlines() if "wind_downstream" in line][0])
+
+
+HELPERS = {
+    "hydro_dashboard_bacchiglione_full.yaml": ("helpers_bacchiglione_en.yaml", "bacchiglione_chart_period",
+                                               ["Last 6 hours", "Last day", "Last week", "Last month"]),
+    "hydro_dashboard_bacchiglione_full_it.yaml": ("helpers_bacchiglione.yaml", "bacchiglione_periodo_grafici",
+                                                  ["Ultime 6 ore", "Ultimo giorno", "Ultima settimana", "Ultimo mese"]),
+}
+
+
+@pytest.mark.parametrize("name", sorted(HELPERS))
+def test_period_labels_match_the_helper_options(name):
+    """Each full view selects on the states offered by the helper of its own language."""
+    helper_file, helper, labels = HELPERS[name]
+    helper_entity = f"input_select.{helper}"
+    options = yaml.safe_load(read(helper_file))["input_select"][helper]["options"]
+    assert options == labels
+    view = yaml.safe_load(read(name))
+    conditions = [v for c, _ in walk(view) if c.get("type") in ("vertical-stack", "horizontal-stack")
+                  for v in c.get("visibility", []) if v["condition"] == "state"]
+    assert {v["entity"] for v in conditions} == {helper_entity}
+    assert {v["state"] for v in conditions} == set(options)
+    tiles = [c for c, _ in walk(view) if c.get("type") == "tile"]
+    assert [c["entity"] for c in tiles] == [helper_entity]
+
+
+# words of the Italian texts; whole words, so station names such as "Montegalda" do not match
+ITALIAN = re.compile(
+    r"\b(stazione|stazioni|livello|livelli|stato|et[àa]|ultim[aeio]|periodo|media|orarie?|legenda|fonte|monte|valle|"
+    r"soglie|grafici|misure|mancanti?|vecchio|dati|dato|ore|ora|giorno|settimana|mese|sotto|oltre|rosso|servizio|"
+    r"allerta|buchi)\b",
+    re.IGNORECASE,
+)
+
+
+def user_texts(node):
+    """Yield every string value of a loaded view that a user can read: no keys, no entity IDs."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("entity", "icon", "type", "path", "media_query", "style", "data_generator", "transform",
+                       "color", "borderColor", "background", "condition", "visibility", "func", "duration", "fill"):
+                continue
+            yield from user_texts(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from user_texts(value)
+    elif isinstance(node, str):
+        yield node
+
+
+@pytest.mark.parametrize("name", ["hydro_dashboard_bacchiglione.yaml", "hydro_dashboard_bacchiglione_full.yaml"])
+def test_english_views_contain_no_italian_texts(name):
+    """The English views are written in English (ARPAV station names are not translated)."""
+    texts = [s for s in user_texts(yaml.safe_load(read(name))) if "ARPAV" not in s or len(s) > 20]
+    found = {m.group(0).lower() for s in texts for m in ITALIAN.finditer(s)}
+    assert not found, found
+
+
+@pytest.mark.parametrize("name", ["hydro_dashboard_bacchiglione_it.yaml", "hydro_dashboard_bacchiglione_full_it.yaml"])
+def test_italian_views_keep_their_italian_texts(name):
+    """The Italian views are still Italian: the English texts did not leak into them."""
+    texts = " ".join(user_texts(yaml.safe_load(read(name))))
+    assert "Stazione" in texts and "Livello" in texts and "Fonte: ARPAV" in texts
+    assert ("Periodo" in texts) == ("_full_" in name)
+    assert not re.search(r"\b(Station|Source|Legend|Hourly mean|Last day)\b", texts)
+
+
+def axis_flags(view):
+    """Return {(span, in a horizontal row): [show flags of the y axes]} for a view."""
+    flags = {}
+    for card, parents in walk(view):
+        if card.get("type") == "custom:apexcharts-card":
+            in_row = any(p.get("type") == "horizontal-stack" for p in parents)
+            flags.setdefault((card["graph_span"], in_row), []).extend(a["show"] for a in card["yaxis"])
+    return flags
+
+
+@pytest.mark.parametrize("name", sorted(GENERATED))
+def test_committed_examples_show_the_level_scale_with_two_decimals(name):
+    """The default shows the vertical scale in metres, two decimals, on every chart."""
+    cards = apex_cards(name)
+    assert cards
+    for card, _ in cards:
+        assert card["yaxis"][0]["show"] is True
+        assert card["yaxis"][0]["decimals"] == 2
+
+
+@pytest.mark.parametrize(
+    ("mode", "row", "stacked", "recorder"),
+    [("all", True, True, True), ("no-row", False, True, True), ("off", False, False, False)],
+)
+def test_y_axis_option_selects_where_the_scale_is_shown(generator, mode, row, stacked, recorder):
+    """--y-axis: all charts, all but the side-by-side row of wide screens, or none."""
+    for full in (False, True):
+        flags = axis_flags(generator.build_view("en", full, y_axis=mode))
+        for (span, in_row), shown in flags.items():
+            expected = recorder if span == "72h" else row if in_row else stacked
+            assert set(shown) == {expected}, (mode, full, span, in_row)
+        assert {span for span, _ in flags} >= {"24h", "72h"}
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [(["--y-axis", "sideways"], "--y-axis"), (["--y-axis"], "--y-axis: a value is required"),
+     (["--y-axis", "--full"], "--y-axis: a value is required"), (["--lang", "fr"], "--lang"),
+     (["--lang"], "--lang: a value is required"), (["--chart-max"], "--chart-max: a value is required")],
+)
+def test_bad_command_line_options_stop_with_a_usage_message(args, message):
+    """A missing or unknown value stops the command line with a message, not a traceback."""
+    import subprocess
+
+    result = subprocess.run(
+        [sys.executable, str(EXAMPLES / "generate_hydro_dashboard.py"), *args],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert "Traceback" not in result.stderr
