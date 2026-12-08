@@ -130,8 +130,8 @@ Accepted findings: none.
 Fixed by upgrading: `requirements_ha.txt` homeassistant 2026.10.2 to 2026.11.1
 (Pillow 13.0.0 and uv 0.13.6; 43 advisories). `requirements_test.txt` Pillow
 12.3.0 to 13.0.0 (the same 43 advisories): `pytest-homeassistant-custom-component`
-0.13.375 pins `homeassistant==2026.10.4`, which pins `Pillow==12.3.0`, so the
-test lock is compiled with the overrides in `requirements_test.overrides`
+0.13.375 pinned `homeassistant==2026.10.4`, which pinned `Pillow==12.3.0`, so the
+test lock was compiled with the overrides in `requirements_test.overrides`
 (`uv pip compile --override`). The lock stays complete and hash-pinned; CI
 installs it with `--no-deps` and pip-audit reads it with `--no-deps
 --disable-pip`, because pip's resolver would reject an override as a conflict.

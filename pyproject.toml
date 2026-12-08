@@ -61,7 +61,7 @@ ignore_missing_imports = true
 asyncio_mode = "auto"
 testpaths = ["tests"]
 # pytest-homeassistant: let Home Assistant install its httpx alias (httpx -> httpx2)
-# before respx is imported; the HTTP mocks still use respx, only its plugin is off
+# before respx (a dependency of the package) is imported; these tests do not use respx
 addopts = "-p no:respx"
 
 [tool.coverage.run]
