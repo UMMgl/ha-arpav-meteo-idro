@@ -131,6 +131,55 @@ def test_last_6_hours_are_drawn_from_the_samples_with_threshold_variants():
             assert "transform" not in series
 
 
+WIND = {
+    "wind_downstream_bacchiglione.yaml": ("wind_speed_in_", "wind_bearing_in_"),
+    "wind_downstream_bacchiglione_it.yaml": ("velocita_vento_a_", "direzione_vento_a_"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(WIND))
+def test_wind_example_structure(name):
+    """The wind view loads, uses built-in cards and marks its entity IDs as examples to replace."""
+    text = read(name)
+    view = yaml.safe_load(text)
+    assert view["type"] == "sections" and view["path"] and view["title"]
+    cards = [c for c, _ in walk(view) if "type" in c and c["type"] != "sections"]
+    assert not [c for c in cards if str(c["type"]).startswith("custom:")]
+    assert {c["type"] for c in cards} >= {"heading", "tile", "history-graph", "markdown"}
+    speed, bearing = WIND[name]
+    entities = {c["entity"] for c, _ in walk(view) if isinstance(c.get("entity"), str)}
+    assert {e.split("sensor.arpa_veneto_weather_")[1].split("chioggia")[0] for e in entities} == {speed, bearing}
+    assert all(e.startswith("sensor.") and e.endswith("_chioggia_sant_anna_venezia") for e in entities)
+    # every line that names an entity ID says it is an example to replace
+    for line in text.splitlines():
+        if "sensor.arpa_veneto_weather_" in line:
+            assert "replace with yours" in line or "sostituisci con il tuo" in line
+    assert "300000114" in text
+    assert "visibility" not in text
+
+
+def test_wind_examples_do_not_claim_a_position_relative_to_the_mouth():
+    """The position of the station relative to the river mouth is not verified.
+
+    Every sentence of the examples and of the README section that mentions the mouth
+    must be a negation ("does not say", "non dice"); the titles do not mention it at all.
+    """
+    mouth = re.compile(r"mouth|foce|estuar|sbocco", re.IGNORECASE)
+    negation = re.compile(r"(?:^|[^\w-])(?:not|nothing|non|nulla)(?:$|[^\w-])", re.IGNORECASE)
+    readme = read("README.md")
+    section = readme[readme.index("## Wind at Chioggia"):readme.index("## Make them for your river")]
+    texts = {name: read(name) for name in WIND} | {"README section": section}
+    for name, text in texts.items():
+        assert "300000114" in text
+        for sentence in re.split(r"(?<=[.!?])\s", " ".join(text.replace("# ", "").split())):
+            if mouth.search(sentence):
+                assert negation.search(sentence), (name, sentence)
+    for name in WIND:
+        assert not mouth.search(yaml.safe_load(read(name))["title"])
+        assert not mouth.search(" ".join(read(name).splitlines()[:3]))
+    assert not mouth.search([line for line in readme.splitlines() if "wind_downstream" in line][0])
+
+
 HELPERS = {
     "hydro_dashboard_bacchiglione_full.yaml": ("helpers_bacchiglione_en.yaml", "bacchiglione_chart_period",
                                                ["Last 6 hours", "Last day", "Last week", "Last month"]),

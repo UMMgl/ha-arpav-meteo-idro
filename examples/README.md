@@ -45,6 +45,7 @@ diversion at Voltabarozzo and the Cagnola confluence.<br>
 | River dashboard, basic | [`hydro_dashboard_bacchiglione.yaml`](hydro_dashboard_bacchiglione.yaml) | [`…_it.yaml`](hydro_dashboard_bacchiglione_it.yaml) |
 | Map | [`hydro_map_bacchiglione.yaml`](hydro_map_bacchiglione.yaml) | [`…_it.yaml`](hydro_map_bacchiglione_it.yaml) |
 | Schematic | [`hydro_network_bacchiglione.yaml`](hydro_network_bacchiglione.yaml) + [PNG](hydro_network_bacchiglione.png) | same |
+| Wind at Chioggia - Sant'Anna | [`wind_downstream_bacchiglione.yaml`](wind_downstream_bacchiglione.yaml) | [`…_it.yaml`](wind_downstream_bacchiglione_it.yaml) |
 | Helper for the full dashboard | [`helpers_bacchiglione_en.yaml`](helpers_bacchiglione_en.yaml) | [`helpers_bacchiglione.yaml`](helpers_bacchiglione.yaml) |
 
 Pick the file that matches the language of your entity IDs: Home Assistant
@@ -103,8 +104,8 @@ view with the [generator](#make-them-for-your-river) and edit them.
   pinned or checked by it: install them from HACS, trust their authors, and keep
   them updated. card-mod is used for one layout rule only
   (`#graph-wrapper { min-width: 0; }`, see the details under *River dashboard*).
-* The **map** and the **river network schematic** use built-in cards only and
-  contain no JavaScript.
+* The **map**, the **river network schematic** and the **wind view** use
+  built-in cards only and contain no JavaScript.
 
 ## River dashboard
 
@@ -191,6 +192,41 @@ To refresh the image after editing the topology, run
 `python examples/generate_hydro_network.py` with Graphviz (`dot`) and the
 DejaVu Sans font installed. Source references for the reaches are included in
 [the profile](../custom_components/arpav_meteo_idro/hydro_topology.py).
+
+## Wind at Chioggia - Sant'Anna
+
+A small view with the wind of the ARPAV weather station **Chioggia -
+Sant'Anna**: wind speed (a tile and a 24-hour history graph) and the direction
+the wind comes from. It uses the wind sensors of a *weather* entry of this
+integration, so it needs one more entry, besides the river: add **ARPAV Meteo e
+Idro → Weather location (forecast and current conditions)** (in Italian,
+"Località meteo"), pick the municipality of Chioggia, then the zone and the
+station "Chioggia - Sant'Anna" (ARPAV station code `300000114`). It uses built-in cards only.
+
+The entity IDs in the file are examples: **replace them with yours** (Settings →
+Devices & services → ARPAV Meteo e Idro → the Chioggia entry; the names are
+"Wind speed in …" and "Wind bearing in …").
+
+**About the station.** The ARPAV station list gives 45.146 N, 12.276 E (45.14632,
+12.27597) and an elevation of 0 m. Its straight-line distance from the
+Bacchiglione gauges of the river dashboard, computed from the coordinates of
+both ARPAV lists (rounded, so only indicative):
+
+| Gauge | Distance |
+|---|---:|
+| Bovolenta | 30 km |
+| Ponte San Nicolò | 36 km |
+| Padova Voltabarozzo | 39 km |
+| Montegalda | 58 km |
+| Longare | 65 km |
+| Vicenza | 72 km |
+| Ponte Marchese | 75 km |
+
+The example does **not** say where the station is relative to the river mouth:
+it is a land weather station that measures wind at 10 m, not a lagoon or
+sea-level measurement. Observed lagoon and sea data are tracked in
+[#72](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/72). Data are
+automatic and not previously validated.
 
 ## Make them for your river
 
