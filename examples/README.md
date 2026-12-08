@@ -116,6 +116,13 @@ axis ceiling, see [Options](../docs/rivers.md#options)). The area is blue
 below G1 and yellow, orange, red above G1, G2, G3, filled from the bottom of
 the axis (negative levels are real values).
 
+Every chart shows its **vertical scale in metres**, with two decimals, so a
+level can be read off the chart as well as from the header. If the scale takes
+too much room in the narrow charts of the side-by-side row on wide screens,
+regenerate the views with `--y-axis no-row` (scale only on phones and in the
+72-hour charts) or `--y-axis off` (no scale), see
+[Make them for your river](#make-them-for-your-river).
+
 <details>
 <summary>Two details of the views are deliberate (read before adapting the YAML)</summary>
 
@@ -181,6 +188,9 @@ the G1-G3 thresholds ARPAV publishes or `None`, upstream first) and run
 `--lang en|it` picks the language of the entity IDs and `--full` the full view;
 for a station without published thresholds, `--chart-max 334=10` sets the axis
 ceiling (the same value as the integration option).
+`--y-axis all|no-row|off` chooses where the vertical scale is shown: on every
+chart (default), on every chart except the side-by-side row of wide screens, or
+nowhere.
 
 ---
 

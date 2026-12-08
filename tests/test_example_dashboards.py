@@ -139,3 +139,56 @@ def test_period_labels_match_the_helper_options():
         states = {c["visibility"][0]["state"] for c, _ in walk(yaml.safe_load(read(name)))
                   if c.get("type") in ("vertical-stack", "horizontal-stack") and "visibility" in c}
         assert states == set(options)
+
+
+def axis_flags(view):
+    """Return {(span, in a horizontal row): [show flags of the y axes]} for a view."""
+    flags = {}
+    for card, parents in walk(view):
+        if card.get("type") == "custom:apexcharts-card":
+            in_row = any(p.get("type") == "horizontal-stack" for p in parents)
+            flags.setdefault((card["graph_span"], in_row), []).extend(a["show"] for a in card["yaxis"])
+    return flags
+
+
+@pytest.mark.parametrize("name", sorted(GENERATED))
+def test_committed_examples_show_the_level_scale_with_two_decimals(name):
+    """The default shows the vertical scale in metres, two decimals, on every chart."""
+    cards = apex_cards(name)
+    assert cards
+    for card, _ in cards:
+        assert card["yaxis"][0]["show"] is True
+        assert card["yaxis"][0]["decimals"] == 2
+
+
+@pytest.mark.parametrize(
+    ("mode", "row", "stacked", "recorder"),
+    [("all", True, True, True), ("no-row", False, True, True), ("off", False, False, False)],
+)
+def test_y_axis_option_selects_where_the_scale_is_shown(generator, mode, row, stacked, recorder):
+    """--y-axis: all charts, all but the side-by-side row of wide screens, or none."""
+    for full in (False, True):
+        flags = axis_flags(generator.build_view("en", full, y_axis=mode))
+        for (span, in_row), shown in flags.items():
+            expected = recorder if span == "72h" else row if in_row else stacked
+            assert set(shown) == {expected}, (mode, full, span, in_row)
+        assert {span for span, _ in flags} >= {"24h", "72h"}
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [(["--y-axis", "sideways"], "--y-axis"), (["--y-axis"], "--y-axis: a value is required"),
+     (["--y-axis", "--full"], "--y-axis: a value is required"), (["--lang", "fr"], "--lang"),
+     (["--lang"], "--lang: a value is required"), (["--chart-max"], "--chart-max: a value is required")],
+)
+def test_bad_command_line_options_stop_with_a_usage_message(args, message):
+    """A missing or unknown value stops the command line with a message, not a traceback."""
+    import subprocess
+
+    result = subprocess.run(
+        [sys.executable, str(EXAMPLES / "generate_hydro_dashboard.py"), *args],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert "Traceback" not in result.stderr
