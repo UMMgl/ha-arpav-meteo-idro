@@ -113,9 +113,9 @@ def test_basic_views_keep_the_layout_switch_on_containers():
         assert all([v["condition"] for v in c["visibility"]] == ["screen"] for c in containers)
 
 
-def test_last_hour_is_drawn_from_the_samples_with_threshold_variants():
-    """The last hour uses samples_24h, carries the last value to the end, and cuts at each threshold."""
-    cards = [c for c, _ in apex_cards("hydro_dashboard_bacchiglione_full.yaml") if c["graph_span"] == "1h"]
+def test_last_6_hours_are_drawn_from_the_samples_with_threshold_variants():
+    """The last 6 hours use samples_24h, carries the last value to the end, and cuts at each threshold."""
+    cards = [c for c, _ in apex_cards("hydro_dashboard_bacchiglione_full.yaml") if c["graph_span"] == "6h"]
     with_thresholds = [c for c in cards if len(c["series"]) == 4]
     assert len(cards) == 14 and len(with_thresholds) == 10
     for card in cards:
@@ -129,3 +129,13 @@ def test_last_hour_is_drawn_from_the_samples_with_threshold_variants():
             value = re.search(r">= ([\d.]+)", series["name"]).group(1)
             assert f"p[1] >= {value} ? p[1] : null" in series["data_generator"]
             assert "transform" not in series
+
+
+def test_period_labels_match_the_helper_options():
+    """The helper offers exactly the period labels of the full views (no stale "Ultima ora")."""
+    options = yaml.safe_load(read("helpers_bacchiglione.yaml"))["input_select"]["bacchiglione_periodo_grafici"]["options"]
+    assert options == ["Ultime 6 ore", "Ultimo giorno", "Ultima settimana", "Ultimo mese"]
+    for name in ("hydro_dashboard_bacchiglione_full.yaml", "hydro_dashboard_bacchiglione_full_it.yaml"):
+        states = {c["visibility"][0]["state"] for c, _ in walk(yaml.safe_load(read(name)))
+                  if c.get("type") in ("vertical-stack", "horizontal-stack") and "visibility" in c}
+        assert states == set(options)

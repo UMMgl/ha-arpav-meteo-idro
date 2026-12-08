@@ -13,7 +13,7 @@ your stations show up at once; for another river, regenerate them with the
 <a href="../docs/images/bacchiglione_dashboard.png"><img src="../docs/images/thumb_dashboard.png" alt="River dashboard: table of the stations with level, alert status, trend and time, a legend, a period selector and one level chart per station from upstream to downstream, with the G1-G3 alert thresholds"></a>
 
 **[River dashboard](#river-dashboard)**<br>
-Table of the stations, legend, alert badges, period selector (hour, day,
+Table of the stations, legend, alert badges, period selector (6 hours, day,
 week, month) and one chart per station against its alert thresholds.<br>
 <sub>Needs ApexCharts card, card-mod and one helper.</sub>
 </td>
@@ -61,7 +61,16 @@ names them after its language at the time the stations were added
    **ApexCharts card** and **card-mod**, download both, then reload the browser.
 2. **Create the helper** (full river dashboard only): add the `input_select` in
    [`helpers_bacchiglione.yaml`](helpers_bacchiglione.yaml), or create the same
-   helper from **Settings → Devices & services → Helpers**.
+   helper from **Settings → Devices & services → Helpers**. Its four options,
+   spelled exactly like this, are `Ultime 6 ore`, `Ultimo giorno`,
+   `Ultima settimana` and `Ultimo mese`.
+
+   > **Already have the helper from an earlier version?** The first option used
+   > to be `Ultima ora` (last hour) and is now `Ultime 6 ore` (last 6 hours).
+   > Edit the helper (**Settings → Devices & services → Helpers → Bacchiglione
+   > periodo grafici → Settings → Options**) and rename that option, or the
+   > 6-hour charts are never shown. The 10-minute samples of the last 6 hours
+   > show the trend that a single hour did not.
 3. **Paste the view**: open a dashboard, **Edit dashboard → ⋮ → Raw configuration
    editor**, and add the file as a new item under `views:` (or create a new
    dashboard and paste it as its only view).
@@ -87,7 +96,7 @@ names them after its language at the time the stations were added
 
 The **basic** view has the table, 24-hour charts (10-minute samples) and
 72-hour hourly means from the Recorder. The **full** view adds the legend,
-alert badges and the period selector (hour, day, week, month).
+alert badges and the period selector (6 hours, day, week, month).
 
 The table lists the configured stations of the river (level, status dot, age of
 the observation, trend arrow, read from the Status sensor attributes); the
@@ -96,7 +105,7 @@ screens and stacked on phones, with missing measurements left as gaps. The
 24-hour charts draw every 10-minute sample from the `samples_24h` attribute
 through the ApexCharts `data_generator` (the other periods of the full views
 use the Recorder). The 72-hour view shows hourly means from the Recorder,
-including recovered hours. The last hour and the last day are drawn from
+including recovered hours. The last 6 hours and the last day are drawn from
 `samples_24h`; headers show two decimals, like the table.
 
 The charts use a **normalized scale**: the first alert threshold (G1) at 60%
