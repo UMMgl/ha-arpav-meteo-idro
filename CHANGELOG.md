@@ -14,6 +14,7 @@
 
 ### :memo: Documentation
 - **roadmap**: the research backlog also lists #61 (flood-peak travel times between Bacchiglione gauges) and #72 (observed southern lagoon and coastal water levels and wind), open explorations with no release attached
+- **quality scale**: the exemption of `docs-supported-devices` gives the right reason: the integration creates service devices only, one per ARPAV station, with no hardware to list (it said "no devices", while the `devices` rule is done)
 
 ## [0.16.4] - 2026-12-06
 ### :lock: Security
