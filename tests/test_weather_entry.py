@@ -16,14 +16,14 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 pytest.importorskip("fcntl")  # Home Assistant tests need a POSIX system
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 import aiohttp  # noqa: E402
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError  # noqa: E402
 from homeassistant.helpers import entity_registry as er  # noqa: E402
 from homeassistant.helpers.update_coordinator import UpdateFailed  # noqa: E402
 from homeassistant.setup import async_setup_component  # noqa: E402
-from pytest_homeassistant_custom_component.common import MockConfigEntry  # noqa: E402
+from pytest_homeassistant.common import MockConfigEntry  # noqa: E402
 
 from custom_components.arpav_meteo_idro import brightness_statistics as bs  # noqa: E402
 from custom_components.arpav_meteo_idro import coordinator as coord  # noqa: E402
