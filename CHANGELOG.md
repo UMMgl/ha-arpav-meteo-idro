@@ -1,7 +1,4 @@
 ## [Unreleased]
-### :memo: Documentation
-- **quality scale**: the exemption of `docs-supported-devices` gives the right reason: the integration creates service devices only, one per ARPAV station, with no hardware to list (it said "no devices", while the `devices` rule is done)
-
 ### :rocket: Features and enhancements
 - **examples**: the period selector of the full example dashboards offers **Last 6 hours** (`Ultime 6 ore`) instead of the last hour, drawn from the 10-minute samples of `samples_24h`, so a short period shows a trend and not a single flat hour. **Before you update:** if you already created the helper `input_select.bacchiglione_periodo_grafici`, rename its first option from `Ultima ora` to `Ultime 6 ore`; the exact list is now `Ultime 6 ore`, `Ultimo giorno`, `Ultima settimana`, `Ultimo mese` (see `examples/helpers_bacchiglione.yaml`). Until you do, the 6-hour charts are never shown, because the dashboard looks for that option. The four generated YAML files and the generator are updated; a test checks that the helper options match the dashboard (#128)
 - **examples**: the charts of the example dashboards show their vertical scale in metres with two decimals (it was hidden); the generator has a new option `--y-axis all|no-row|off` (default `all`) to hide it only in the side-by-side row of wide screens, where each chart is narrow, or everywhere. The default is provisional until the UX check on the beta measures the four widths (#129)
@@ -17,6 +14,7 @@
 
 ### :memo: Documentation
 - **roadmap**: the research backlog also lists #61 (flood-peak travel times between Bacchiglione gauges) and #72 (observed southern lagoon and coastal water levels and wind), open explorations with no release attached
+- **quality scale**: the exemption of `docs-supported-devices` gives the right reason: the integration creates service devices only, one per ARPAV station, with no hardware to list (it said "no devices", while the `devices` rule is done)
 
 ## [0.16.4] - 2026-12-06
 ### :lock: Security
