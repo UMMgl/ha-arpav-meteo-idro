@@ -13,6 +13,7 @@
 
 ### :bug: Bug Fixes
 - **weather**: an update no longer creates the forecast and air-quality requests in advance. They ran one after the other anyway, so when the station request failed the others were never awaited and Python warned `coroutine '_fetch_forecast_data' was never awaited`. Each request is now created only when it runs, and when one fails the later ones are not created. The requests, their order, the error that starts the back-off and the availability of the entities are unchanged. The weather options flow had the same pattern with the three air-quality station lists: when ARPAV did not answer, the flow aborted with `cannot_connect` and left the other two requests pending; now they are not created, and the abort is unchanged. The tests fail with the old code, and the suite no longer shows any "was never awaited" warning
+- **hydro**: a station ID with a control character around the digits (for example `0\x1f`, which `str.strip()` removes but `int()` does not) made `station_file` raise `ValueError` instead of `HydroParseError`; the validated, stripped ID is now the one turned into the file name. ARPAV's registry never publishes such IDs, so this only closes a gap that a fuzz test found
 
 ### :gem: Quality
 - **tests**: the registry round-trip fuzz test no longer fails now and then: the parser turns a vowel and an apostrophe at the end of a word into the accent (`Nicolo'` becomes `Nicolò`, as intended), and the test compared the parsed name with the raw one, so it failed when Hypothesis generated a name such as `U’`. It now compares with `normalize_name`, so that case stays covered, and the failing input is kept as an explicit `@example`
@@ -22,9 +23,6 @@
 
 ### :wrench: Chores
 - **release**: record 0.16.4 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.4 released and the rainfall context decided for 0.17.0
-
-### :bug: Bug Fixes
-- **hydro**: a station ID with a control character around the digits (for example `0\x1f`, which `str.strip()` removes but `int()` does not) made `station_file` raise `ValueError` instead of `HydroParseError`; the validated, stripped ID is now the one turned into the file name. ARPAV's registry never publishes such IDs, so this only closes a gap that a fuzz test found
 
 ### :memo: Documentation
 - **roadmap**: the research backlog also lists #61 (flood-peak travel times between Bacchiglione gauges) and #72 (observed southern lagoon and coastal water levels and wind), open explorations with no release attached
