@@ -148,7 +148,9 @@ def _async_remove_stale_hydro_devices(
         station_id = _hydro_device_station_id(device)
         if station_id is not None and station_id not in selected:
             _LOGGER.debug("Removing the device of the deselected station %s", station_id)
-            registry.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
+            # a device belongs to this entry only, so detaching it meant deleting it;
+            # async_update_device(remove_config_entry_id=...) stops working in 2027.8
+            registry.async_remove_device(device.id)
 
 
 async def async_remove_config_entry_device(

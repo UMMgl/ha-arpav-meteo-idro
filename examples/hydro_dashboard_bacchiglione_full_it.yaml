@@ -228,13 +228,13 @@ sections:
     - &id001
       condition: state
       entity: input_select.bacchiglione_periodo_grafici
-      state: Ultima ora
+      state: Ultime 6 ore
     - &id002
       condition: screen
       media_query: '(min-width: 768px)'
     cards:
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte Marchese
@@ -296,7 +296,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -348,7 +348,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Vicenza
@@ -410,7 +410,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -462,7 +462,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Longare
@@ -524,7 +524,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -576,7 +576,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Montegalda
@@ -638,7 +638,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -690,7 +690,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Padova Voltabarozzo
@@ -710,7 +710,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -736,7 +736,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte San Nicolò
@@ -756,7 +756,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -782,7 +782,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Bovolenta
@@ -844,7 +844,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -905,7 +905,7 @@ sections:
       media_query: '(max-width: 767px)'
     cards:
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte Marchese
@@ -967,7 +967,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -1019,7 +1019,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Vicenza
@@ -1081,7 +1081,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -1133,7 +1133,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Longare
@@ -1195,7 +1195,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -1247,7 +1247,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Montegalda
@@ -1309,7 +1309,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -1361,7 +1361,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Padova Voltabarozzo
@@ -1381,7 +1381,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -1407,7 +1407,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Ponte San Nicolò
@@ -1427,7 +1427,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -1453,7 +1453,7 @@ sections:
       card_mod:
         style: '#graph-wrapper { min-width: 0; }'
     - type: custom:apexcharts-card
-      graph_span: 1h
+      graph_span: 6h
       header:
         show: true
         title: Bovolenta
@@ -1515,7 +1515,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -1631,7 +1631,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -1737,7 +1737,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -1843,7 +1843,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -1949,7 +1949,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -2019,7 +2019,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -2063,7 +2063,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -2143,7 +2143,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -2256,7 +2256,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -2362,7 +2362,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -2468,7 +2468,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -2574,7 +2574,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -2644,7 +2644,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -2688,7 +2688,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -2768,7 +2768,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -2890,7 +2890,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -2999,7 +2999,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -3108,7 +3108,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -3217,7 +3217,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -3287,7 +3287,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -3331,7 +3331,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -3414,7 +3414,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -3530,7 +3530,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -3639,7 +3639,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -3748,7 +3748,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -3857,7 +3857,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -3927,7 +3927,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -3971,7 +3971,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -4054,7 +4054,7 @@ sections:
           in_legend: false
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -4137,7 +4137,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -4210,7 +4210,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -4283,7 +4283,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -4356,7 +4356,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -4429,7 +4429,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -4476,7 +4476,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -4523,7 +4523,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -4603,7 +4603,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-3.4
         max: ~3.93
       apex_config:
@@ -4676,7 +4676,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.8
         max: ~6.2
       apex_config:
@@ -4749,7 +4749,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-1.2
         max: ~7.13
       apex_config:
@@ -4822,7 +4822,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~-4.0
         max: ~7.67
       apex_config:
@@ -4895,7 +4895,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: ~10
       apex_config:
@@ -4942,7 +4942,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: '|-0.5|'
         max: '|+0.5|'
       apex_config:
@@ -4989,7 +4989,7 @@ sections:
         float_precision: 2
       yaxis:
       - decimals: 2
-        show: false
+        show: true
         min: ~2.5
         max: ~7.5
       apex_config:
@@ -5067,7 +5067,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~-3.4
       max: ~3.93
     apex_config:
@@ -5140,7 +5140,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~-1.8
       max: ~6.2
     apex_config:
@@ -5213,7 +5213,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~-1.2
       max: ~7.13
     apex_config:
@@ -5286,7 +5286,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~-4.0
       max: ~7.67
     apex_config:
@@ -5359,7 +5359,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: '|-0.5|'
       max: ~10
     apex_config:
@@ -5406,7 +5406,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: '|-0.5|'
       max: '|+0.5|'
     apex_config:
@@ -5453,7 +5453,7 @@ sections:
       float_precision: 2
     yaxis:
     - decimals: 2
-      show: false
+      show: true
       min: ~2.5
       max: ~7.5
     apex_config:

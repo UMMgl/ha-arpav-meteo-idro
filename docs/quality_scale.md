@@ -98,7 +98,7 @@ todo until the whole integration is covered.
 
 * Parser tests (`tests/test_hydro.py`) run anywhere: `pytest tests/test_hydro.py`.
 * Home Assistant tests (`tests/test_hydro_ha.py`) need a POSIX system (the
-  `pytest-homeassistant-custom-component` harness imports `fcntl`/`resource` and
+  `pytest-homeassistant` harness and Home Assistant need `fcntl` and
   blocks sockets the Windows event loop needs): they run in GitHub Actions
   (`Tests` workflow) or under WSL/Linux.
 * `Validate` workflow: HACS validation and hassfest. `Lint` workflow: ruff.
