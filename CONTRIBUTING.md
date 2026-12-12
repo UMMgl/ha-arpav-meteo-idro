@@ -67,6 +67,9 @@ not merged.
   on the same release), and import its helpers from `pytest_homeassistant.common`.
   They run on Linux (as in CI); on Windows run the parser tests with
   `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/test_hydro.py tests/test_hydro_fuzz.py`.
+- On Linux and macOS a test session that skips a module or a test fails
+  (`tests/conftest.py`): install `requirements_test.txt` first, as CI does,
+  otherwise the full suite fails instead of skipping the Home Assistant modules.
 - Recorded ARPAV documents for the tests are in `tests/fixtures/`; never call the
   live ARPAV services from tests.
 - Coverage is measured in CI and raised release by release (see the roadmap).

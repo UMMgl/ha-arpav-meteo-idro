@@ -7,6 +7,7 @@ and moved by hand to cross the retry times.
 """
 
 import asyncio
+import gc
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -268,6 +269,70 @@ class _Tracked:
     async def __aexit__(self, *exc):
         self._session.in_flight -= 1
         return False
+
+
+WEATHER_ROUTES = (STATION_ROUTE, "bollettini_meteo_simboli_en", "aria_valori_orari")
+
+
+def _weather_requests(api, since):
+    """Return the station, forecast and air-quality requests made after ``since``."""
+    return [url for url in api.requests[since:] if any(r in url for r in WEATHER_ROUTES)]
+
+
+async def test_failed_station_request_leaves_nothing_pending(
+    enable_custom_integrations, hass, api, recwarn
+):
+    """A failing station request stops the update before the other requests are even created.
+
+    The requests run one after the other; a coroutine created in advance and never
+    awaited would be left pending (RuntimeWarning: coroutine ... was never awaited).
+    """
+    entry = await _setup(hass, api, {const.CONF_AIR_QUALITY: {
+        const.CONF_PM10_STATION: "1", const.CONF_PM25_STATION: "2", const.CONF_OZONE_STATION: "3"}})
+    coordinator = entry.runtime_data.coordinator
+    created = []
+    real_forecast, real_air = coord._fetch_forecast_data, coordinator.fetch_air_quality_data
+
+    def forecast(*args):
+        created.append("forecast")
+        return real_forecast(*args)
+
+    def air_quality(station_id, parametro):
+        created.append(parametro)
+        return real_air(station_id, parametro)
+
+    healthy = api.routes[STATION_ROUTE]
+    api.routes[STATION_ROUTE] = ({}, 500)
+    with (
+        patch.object(coord, "_fetch_forecast_data", forecast),
+        patch.object(coordinator, "fetch_air_quality_data", air_quality),
+    ):
+        before = len(api.requests)
+        await _refresh(hass, coordinator)
+        gc.collect()  # a pending coroutine warns when it is collected
+        assert coordinator.last_update_success is False
+        assert isinstance(coordinator.last_exception, UpdateFailed)
+        assert coordinator.last_exception.translation_key == "fetch_failed"
+        assert created == []
+        assert _weather_requests(api, before) == [f"{coord.API_BASE}/{STATION_ROUTE}?codseqst={coordinator.station_id}"]
+        assert not [w for w in recwarn if "was never awaited" in str(w.message)]
+
+        # once the station answers, the same requests as before, in the same order
+        api.routes[STATION_ROUTE] = healthy
+        coordinator._weather_backoff.record_success()
+        before = len(api.requests)
+        await _refresh(hass, coordinator)
+    assert coordinator.last_update_success is True
+    assert created == ["forecast", "PM10", "PM2.5", "O3"]
+    assert [url.rsplit("/", 1)[1] for url in _weather_requests(api, before)] == [
+        f"{STATION_ROUTE}?codseqst={coordinator.station_id}",
+        f"bollettini_meteo_simboli_en?zona={coordinator.zone_id}",
+        "aria_valori_orari?codseqst=1",
+        "aria_valori_orari?codseqst=2",
+        "aria_valori_orari?codseqst=3",
+    ]
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_requests_in_flight_are_capped_across_entries(enable_custom_integrations, hass, api):

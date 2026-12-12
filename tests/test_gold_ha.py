@@ -146,11 +146,12 @@ async def test_deselected_station_loses_its_device(
     """Removing a station in the options removes its device, not the others."""
     entry = await _setup(hass, freezer)
     assert all(_device(hass, entry, i) is not None for i in ("333", "334", "287"))
-    # a station device of another entry is never touched, even if not selected here
+    # the device of the same station in another entry is never touched
     other = MockConfigEntry(domain=DOMAIN, data={CONF_ENTRY_TYPE: ENTRY_TYPE_HYDRO})
     other.add_to_hass(hass)
     dr.async_get(hass).async_get_or_create(
-        config_entry_id=other.entry_id, identifiers={(DOMAIN, "hydro_999")})
+        config_entry_id=other.entry_id, identifiers={(DOMAIN, "hydro_287")})
+    assert _device(hass, other, "287").id != _device(hass, entry, "287").id
 
     hass.config_entries.async_update_entry(
         entry, options={**entry.options, CONF_HYDRO_STATIONS: STATIONS[:2]})
@@ -159,7 +160,7 @@ async def test_deselected_station_loses_its_device(
     assert _device(hass, entry, "287") is None
     assert _device(hass, entry, "333") is not None
     assert _device(hass, entry, "334") is not None
-    assert _device(hass, other, "999") is not None
+    assert _device(hass, other, "287") is not None
     # the entities of the removed device are gone with it
     assert er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}_hydro_287_level") is None
     # no deprecated device registry call (remove_config_entry_id, gone in 2027.8)

@@ -139,7 +139,9 @@ implementation:
 [#49](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/49),
 [#50](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/50),
 [#51](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/51),
-[#52](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/52).
+[#52](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/52),
+[#61](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/61),
+[#72](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/72).
 
 ## Compliance
 
