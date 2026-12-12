@@ -1,0 +1,16 @@
+# pip-audit findings accepted in SECURITY.md ("Accepted findings").
+# One finding per line, fields separated by spaces:
+#   ID package version requirements-file expires (YYYY-MM-DD)
+# The Security workflow accepts the ID only in that requirements file, never in
+# the requirements of manifest.json, which Home Assistant installs for the
+# integration. It fails when an entry has expired, is malformed, or no longer
+# matches a finding of that file (package upgraded or fixed): then remove it,
+# here and in SECURITY.md.
+PYSEC-2026-4403 orjson 3.13.0 requirements_test.txt 2027-03-12
+PYSEC-2026-4404 orjson 3.13.0 requirements_test.txt 2027-03-12
+PYSEC-2026-4405 orjson 3.13.0 requirements_test.txt 2027-03-12
+PYSEC-2026-4406 orjson 3.13.0 requirements_test.txt 2027-03-12
+PYSEC-2026-4403 orjson 3.13.0 requirements_ha.txt 2027-03-12
+PYSEC-2026-4404 orjson 3.13.0 requirements_ha.txt 2027-03-12
+PYSEC-2026-4405 orjson 3.13.0 requirements_ha.txt 2027-03-12
+PYSEC-2026-4406 orjson 3.13.0 requirements_ha.txt 2027-03-12
