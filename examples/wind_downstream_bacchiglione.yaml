@@ -1,0 +1,48 @@
+# Wind at Chioggia - Sant'Anna: ARPAV weather station "Chioggia - Sant'Anna"
+# (station code 300000114, 45.146 N 12.276 E in the ARPAV station list).
+# It is a land weather station (wind at 10 m), NOT a lagoon or sea-level
+# measurement. Add it first as a weather entry (Settings -> Devices & services ->
+# Add integration -> ARPAV Meteo e Idro -> "Weather location (forecast and
+# current conditions)", pick the municipality of Chioggia, then the zone and the
+# station "Chioggia - Sant'Anna").
+#
+# The two entity IDs below are examples: REPLACE THEM WITH YOURS. Find them in
+# Settings -> Devices & services -> ARPAV Meteo e Idro -> the Chioggia entry
+# (the names are "Wind speed in <station>" and "Wind bearing in <station>"; in an
+# Italian installation "Velocità vento a …" and "Direzione vento a …").
+# Built-in cards only. Paste it as a new view, like the other examples.
+title: Wind at Chioggia - Sant'Anna
+path: wind-downstream
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Wind at Chioggia - Sant'Anna
+        icon: mdi:weather-windy
+      - type: tile
+        entity: sensor.arpa_veneto_weather_wind_speed_in_chioggia_sant_anna_venezia  # replace with yours
+        name: Wind speed
+        icon: mdi:weather-windy
+        vertical: false
+      - type: tile
+        entity: sensor.arpa_veneto_weather_wind_bearing_in_chioggia_sant_anna_venezia  # replace with yours
+        name: Wind from
+        icon: mdi:compass-outline
+        vertical: false
+      - type: history-graph
+        title: Wind speed, last 24 hours
+        hours_to_show: 24
+        entities:
+          - entity: sensor.arpa_veneto_weather_wind_speed_in_chioggia_sant_anna_venezia  # replace with yours
+            name: Wind speed
+      - type: markdown
+        content: >-
+          <small>ARPAV weather station **Chioggia - Sant'Anna** (code 300000114,
+          45.146 N, 12.276 E), wind at 10 m. About 30 to 75 km in a straight line
+          from the Bacchiglione gauges of the river dashboard. It is a land
+          station: it is not a lagoon or sea-level measurement and says nothing
+          about the position of the river mouth.<br>
+          _Source: ARPAV, automatic non-validated data, CC BY 4.0. Not a warning
+          service._</small>

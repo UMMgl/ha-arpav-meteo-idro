@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 pytest.importorskip("fcntl")  # Home Assistant tests need a POSIX system
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 from custom_components.arpav_meteo_idro import hydro_statistics  # noqa: E402
 

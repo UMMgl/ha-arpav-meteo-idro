@@ -94,8 +94,8 @@ jobs:
   gate-proof:
     name: "Release gate dry-run (no publication)"
     needs: [security, tier, quality]
-    # dry run of the publication gate: same expression as the release job, with the
-    # tag clause replaced by a manual run on a branch; it publishes nothing
+    # dry run of the publication gate: the release job's expression, with the tag clause replaced
+    # by a manual run on a branch and the changelog clause dropped (tag only); publishes nothing
     if: >-
       ${{ always() && github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' &&
       needs.security.result == 'success' && needs.tier.result == 'success' &&

@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# Overrides for the test lock (uv pip compile --override). Remove an entry when
-# pytest-homeassistant-custom-component pins a Home Assistant release that ships it.
+# Overrides for the test lock (uv pip compile --override): a version pinned by
+# Home Assistant or by pytest-homeassistant with known advisories is replaced by the
+# fixed one. Remove an entry when Home Assistant ships the fixed version.
 #
-# homeassistant 2026.10.4 (pinned by pytest-homeassistant-custom-component 0.13.375)
-# requires Pillow==12.3.0, which has 43 known advisories fixed in 13.0.0. The tests
-# do not use Pillow; Home Assistant 2026.11 already ships 13.0.0.
-pillow==13.0.0
+# None at the moment: homeassistant 2026.12.0 already ships Pillow 13.0.0, which
+# replaced the Pillow 12.3.0 pinned by homeassistant 2026.10.4 (43 advisories).

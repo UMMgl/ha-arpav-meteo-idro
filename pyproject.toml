@@ -29,7 +29,10 @@ release_tier = "silver"
 # so the check needs no network access.
 "0.15.5" = "bronze"
 "0.16.0" = "silver"
+"0.16.1" = "silver"
 "0.16.2" = "silver"
+"0.16.3" = "silver"
+"0.16.4" = "silver"
 
 [tool.mypy]
 # Strict typing, phase A of the Platinum rule strict-typing: only the modules that
@@ -57,6 +60,9 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+# pytest-homeassistant: let Home Assistant install its httpx alias (httpx -> httpx2)
+# before respx is imported; the HTTP mocks still use respx, only its plugin is off
+addopts = "-p no:respx"
 
 [tool.coverage.run]
 # tests/test_hydro.py loads hydro.py by file path under another module name:

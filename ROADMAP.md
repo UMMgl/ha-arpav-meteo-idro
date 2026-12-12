@@ -60,40 +60,75 @@ Minimum release tier: **Silver**.
 - [x] **README:** robust threshold notification example, moon phase note and database
   write rate ([#91](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/91)).
 
-## 0.16.3 – Release gate proof, documentation (indicative, December 2026)
+## 0.16.3 – Release gate proof, redirects, documentation (released 2026-11-30)
 
 Minimum release tier: **Silver**.
 
-- [ ] **Release gate dry-run job** that proves the gate without publishing, gap G6
-  ([#99](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/99)).
-- [ ] **Record G2 / SR-8 as implemented** in the security documentation ([#100](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/100)).
-- [ ] **README pitch**, dashboard screenshot and quick start ([#98](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/98)).
+- [x] **Redirects kept on their own origin for every request** (weather, METAR,
+  ARPAV REST API), not only the hydrometric documents ([#107](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/107)).
+- [x] **Release gate dry-run job** that proves the gate without publishing, tool for
+  gap G6 ([#99](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/99)).
+- [x] **Record G2 / SR-8 as implemented** in the security documentation ([#100](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/100)).
+- [x] **README pitch**, dashboard screenshot and quick start ([#98](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/98)).
+- [x] Exact version comment for the pinned release action ([#106](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/106)); release
+  preparation ([#108](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/108)).
 
-## 0.16.x – Consolidation (December 2026 – January 2027)
+## 0.16.4 – Consolidation (released 2026-12-06)
 
+Minimum release tier: **Silver**. Published as its own release (decided on
+2026-11-30). Milestone
+[0.16.4](https://github.com/UMMgl/ha-arpav-meteo-idro/milestone/5). No new features and no migrations.
+
+- [x] **README for users:** reorganised README, gallery of the example dashboards,
+  reference pages in `docs/` ([#110](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/110)); credits for the Flow sensor ([#109](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/109)).
+  Already on `main`.
 - [x] **Strict typing, phase A:** the modules that do not import Home Assistant
   (`const`, `hydro`, `hydro_topology`, `provenance`, `thresholds`) pass
-  `mypy --strict`; the Lint job runs it once the workflow change is authorised.
-- [ ] **Risk assessment and vulnerability-handling exercise** (simulated report,
-  outcome recorded in the evidence register), completing
-  [#18](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/18).
+  `mypy --strict`, and the Lint job runs it.
+- [x] **Post-release bookkeeping** for 0.16.3, and 0.16.1, which was never recorded,
+  with a test that no stable release is left out ([#112](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/112), PR [#121](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/121)).
+- [x] **Follow-ups of the review of #99:** the test requires the
+  `workflow_dispatch` trigger ([#113](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/113)); the `gate-proof` comment names the dropped
+  `changelog` clause, a workflow change ([#114](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/114), PR [#122](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/122)); security documentation
+  line links and G6 method ([#111](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/111), merged), then what is left ([#115](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/115)).
+- [x] **Negative proof of the release gate** (gap G6), run by the maintainer on a
+  throw-away branch, and recorded ([#116](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/116)).
+- [x] **Gap G3:** note on the JavaScript of the example dashboards and on the
+  third-party cards they need ([#117](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/117)).
+- [ ] **Vulnerability handling:** the tabletop exercise is done
+  (`docs/security/exercises/`, 0.16.1); close
+  [#18](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/18) once G6 is recorded.
 
 ## 0.17.0 – Gold and Platinum (planned for February 2027)
 
-Minimum release tier: **Gold**.
+Minimum release tier: **Gold**. Milestone [0.17.0](https://github.com/UMMgl/ha-arpav-meteo-idro/milestone/3).
 
 - [ ] **Reconfiguration flow** for the weather and hydrometric entries
-  ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)).
-- [ ] **Repair issues**, e.g. a station that stops publishing for days
-  ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)).
-- [ ] **Strict typing (`mypy --strict`) for the whole integration**, Platinum
-  ([#7](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/7)); if it is not
-  finished in time it follows in a 0.17.x release.
-- [ ] **Rainfall context** over several time windows, design first
-  ([#47](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/47)).
+  ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)): a weather entry can change municipality, zone
+  or station and keeps its entity IDs, and a weather station can belong to one entry
+  only; a hydrometric entry can change river (its stations stay in the options).
+  Scope confirmed by the maintainer on 2026-11-30.
+- [ ] **Repair issues** ([#6](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/6)): a hydrometric station
+  silent for 72 hours or gone from the ARPAV registry, with a fix flow that removes
+  it from the entry; a weather station that stops publishing.
+- [ ] **Rainfall context** over several time windows
+  ([#47](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/47)): correct accumulation with strict completeness, provenance
+  of each value, `measurement` state class for the windows, documentation and
+  notification examples (decided by the maintainer on 2026-12-05). A 48-hour window,
+  disabled by default, only if the data depth is confirmed; 72 hours deferred.
 - [ ] **Re-evaluate ClusterFuzzLite** (fuzzing is currently covered by property
-  tests of the XML parser only).
-- [ ] First quarterly review of the evidence register.
+  tests of the XML parser only; [#118](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/118)).
+- [ ] First quarterly review of the evidence register, February 2027 ([#119](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/119)).
+- [ ] Raise `release_tier` to `gold` once reconfiguration and repair issues are
+  merged.
+
+## 0.17.x – Platinum typing
+
+Milestone [0.17.x](https://github.com/UMMgl/ha-arpav-meteo-idro/milestone/6). Decided on 2026-11-30: strict typing does not
+hold back the Gold release.
+
+- [ ] **Strict typing (`mypy --strict`) for the whole integration**, Platinum
+  ([#7](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/7)).
 
 ## Research backlog
 
@@ -104,7 +139,9 @@ implementation:
 [#49](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/49),
 [#50](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/50),
 [#51](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/51),
-[#52](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/52).
+[#52](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/52),
+[#61](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/61),
+[#72](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/72).
 
 ## Compliance
 
@@ -120,8 +157,8 @@ conformity and does not promise five years of support.
   checksums and build provenance (0.16.0, PR [#65](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/65); evidence in
   [docs/security/evidence.md](docs/security/evidence.md)).
 - [ ] Vulnerability handling: acknowledgement within 7 days and triage within
-  2 weeks, as targets rather than guarantees; exercised in 0.16.x
-  ([#18](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/18)).
+  2 weeks, as targets rather than guarantees; tabletop exercise in 0.16.1,
+  negative gate proof in 0.16.4 ([#18](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/18)).
 
 ## Upstream
 
