@@ -53,9 +53,11 @@ def station_file(link: str | None, station_id: str) -> str:
     """Return a safe file name for a station: LINKSTAZ if well formed, else from the ID."""
     if link and STATION_FILE.fullmatch(link.strip()):
         return link.strip()
-    if not STATION_ID.fullmatch(str(station_id).strip()):
+    cleaned = str(station_id).strip()
+    if not STATION_ID.fullmatch(cleaned):
         raise HydroParseError(f"invalid station id {station_id!r}")
-    return f"{int(station_id):04d}.xml"
+    # the validated ID, not the original: int() does not strip every character str.strip() does
+    return f"{int(cleaned):04d}.xml"
 
 
 def station_url(link: str | None, station_id: str) -> str:

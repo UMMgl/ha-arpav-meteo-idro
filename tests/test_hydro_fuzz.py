@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from xml.sax.saxutils import escape
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -223,6 +223,8 @@ def test_parse_instant_invalid(raw):
 
 @FUZZ
 @given(st.one_of(st.none(), st.text(max_size=30)), st.text(max_size=12))
+# int() does not strip every character str.strip() does: found by Hypothesis
+@example(None, "0\x1f")
 def test_station_file_never_leaves_the_pattern(link, station_id):
     """Station file never leaves the pattern."""
     try:
@@ -257,6 +259,14 @@ def test_station_file_rejects_hostile_links(link):
     if link.strip() != name:
         assert name == "0007.xml"
     assert hydro.STATION_FILE.fullmatch(name)
+
+
+@pytest.mark.parametrize(("station_id", "expected"), [
+    (" 7 ", "0007.xml"), ("0\x1f", "0000.xml"), ("\x1f7\x0b", "0007.xml"), ("12\n", "0012.xml"),
+])
+def test_station_file_ignores_whitespace_around_the_id(station_id, expected):
+    """The validated ID is the stripped one, and so is the one turned into a number."""
+    assert hydro.station_file(None, station_id) == expected
 
 
 @pytest.mark.parametrize("station_id", ["", "abc", "../1", "1234567", "-1", "1.5", "١٢", "1\n2"])

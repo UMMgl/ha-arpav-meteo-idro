@@ -15,6 +15,9 @@
 ### :wrench: Chores
 - **release**: record 0.16.4 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.4 released and the rainfall context decided for 0.17.0
 
+### :bug: Bug Fixes
+- **hydro**: a station ID with a control character around the digits (for example `0\x1f`, which `str.strip()` removes but `int()` does not) made `station_file` raise `ValueError` instead of `HydroParseError`; the validated, stripped ID is now the one turned into the file name. ARPAV's registry never publishes such IDs, so this only closes a gap that a fuzz test found
+
 ### :memo: Documentation
 - **roadmap**: the research backlog also lists #61 (flood-peak travel times between Bacchiglione gauges) and #72 (observed southern lagoon and coastal water levels and wind), open explorations with no release attached
 - **quality scale**: the exemption of `docs-supported-devices` gives the right reason: the integration creates service devices only, one per ARPAV station, with no hardware to list (it said "no devices", while the `devices` rule is done)
