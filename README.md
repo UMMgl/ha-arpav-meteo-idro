@@ -66,7 +66,7 @@
 
 ## Example dashboards
 
-Ready to paste, for the Bacchiglione river; the [examples gallery](examples/README.md) has the files, what each one needs and how to adapt it to your river.
+Ready to paste, for the Bacchiglione river; the [examples gallery](examples/README.md) has the files, what each one needs and how to adapt it to your river. The river dashboards run JavaScript in your browser and need two third-party cards: read [Before you paste](examples/README.md#before-you-paste-code-and-third-party-cards) first.
 
 <table>
 <tr>

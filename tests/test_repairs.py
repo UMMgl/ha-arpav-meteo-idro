@@ -12,13 +12,13 @@ import aiohttp
 import pytest
 
 pytest.importorskip("fcntl")  # Home Assistant tests need a POSIX system
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 from homeassistant.data_entry_flow import FlowResultType  # noqa: E402
 from homeassistant.helpers import issue_registry as ir  # noqa: E402
 from homeassistant.setup import async_setup_component  # noqa: E402
 from homeassistant.util import dt as dt_util  # noqa: E402
-from pytest_homeassistant_custom_component.common import async_fire_time_changed  # noqa: E402
+from pytest_homeassistant.common import async_fire_time_changed  # noqa: E402
 
 from custom_components.arpav_meteo_idro import hydro, hydro_coordinator, repairs  # noqa: E402
 from custom_components.arpav_meteo_idro.const import (  # noqa: E402
