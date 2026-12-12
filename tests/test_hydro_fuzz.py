@@ -382,6 +382,8 @@ registry_entries = st.lists(
 
 @FUZZ
 @given(registry_entries)
+# a vowel and an apostrophe at the end of a word is an accent: found by Hypothesis
+@example([("1", "U\u2019", None)])
 def test_registry_round_trip(entries):
     """Registry round trip."""
     nodes = []
@@ -394,7 +396,8 @@ def test_registry_round_trip(entries):
     stations = hydro.parse_registry(document)
     assert [s.station_id for s in stations] == [e[0] for e in entries]
     for station, (station_id, name, link) in zip(stations, entries, strict=True):
-        assert station.name == name
+        # the integration turns a vowel + apostrophe at the end of a word into the accent
+        assert station.name == hydro.normalize_name(name)
         assert station.latitude == 45.1
         assert station.longitude == 11.9
         assert hydro.STATION_FILE.fullmatch(station.link)
