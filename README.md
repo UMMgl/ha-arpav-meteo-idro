@@ -152,6 +152,20 @@ rejected with an error.
   icon from the central brands site, where this integration is not listed;
   Home Assistant 2026.11 and its Marketplace fix this. The integration page and
   the device pages show the local icon.
+* *A Repairs issue says a station stopped publishing*: the newest valid water
+  level kept for the station is older than 72 hours, or there is none at all
+  (a defective file, with no level series or only unavailable values, is judged
+  on the last valid sample kept: it raises nothing while that is recent). It is
+  never raised while ARPAV is unreachable, and it disappears by itself when a
+  recent value is published. If the station is out of service for good, use
+  **Submit** in the repair to remove it from the entry (this is not possible for
+  the only station of an entry: delete the entry instead); otherwise ignore it.
+* *A Repairs issue says a station is no longer in the ARPAV registry*: the
+  registry of hydrometric stations is read once a day and the selected station
+  is missing from it although other stations of the river are listed. The
+  station may have been renamed or decommissioned: remove it from the entry
+  with the repair, or ignore the issue; it disappears when the station is listed
+  again. A registry that cannot be read never raises it.
 * *A removed station still has a device*: devices of deselected stations are
   removed when the entry reloads; otherwise delete the device from its page.
 * To report a problem, download the **diagnostics** of the entry (**Settings →
