@@ -402,13 +402,11 @@ class ArpaVenetoWeatherOptionsFlowHandler(config_entries.OptionsFlow):
 
             return self.async_create_entry(title="Configure options", data=user_input)
 
-        # Fetch air quality stations
-        ozone_stations_response = fetch_stations_air(self.hass, "7")  # Ozone parameter code
-        pm10_stations_response = fetch_stations_air(self.hass, "25")  # PM10 parameter code
-        pm25_stations_response = fetch_stations_air(self.hass, "39")  # PM2.5 parameter code
-        self.ozone_stations, _ = await ozone_stations_response
-        self.pm10_stations, _ = await pm10_stations_response
-        self.pm25_stations, _ = await pm25_stations_response
+        # Fetch air quality stations, one list after the other: each request is created
+        # only when it runs, so a failure leaves none of the later ones pending
+        self.ozone_stations, _ = await fetch_stations_air(self.hass, "7")  # Ozone parameter code
+        self.pm10_stations, _ = await fetch_stations_air(self.hass, "25")  # PM10 parameter code
+        self.pm25_stations, _ = await fetch_stations_air(self.hass, "39")  # PM2.5 parameter code
 
         # Fetch the aerodromes issuing METAR around the station
         self.metar_stations = await self._async_metar_stations()
