@@ -290,12 +290,14 @@ async def test_arpav_unreachable_aborts(enable_custom_integrations, hass, arpav_
 
 
 async def test_a_hydro_entry_does_not_enter_the_weather_steps(enable_custom_integrations, hass, arpav_lists):
-    """A hydrometric entry is not reconfigured through the weather steps."""
+    """A hydrometric entry gets the river step, never the municipality one."""
     entry = MockConfigEntry(domain=DOMAIN, unique_id="hydro_bacchiglione",
                             data={CONF_ENTRY_TYPE: ENTRY_TYPE_HYDRO, CONF_HYDRO_RIVER: "Bacchiglione"})
     entry.add_to_hass(hass)
-    result = await _start(hass, entry)
-    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_not_supported"
+    with patch("custom_components.arpav_meteo_idro.hydro_config_flow.async_fetch_registry",
+               AsyncMock(return_value=[])):
+        result = await _start(hass, entry)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "hydro_reconfigure"
 
 
 async def test_migration_leaves_a_taken_unique_id_alone(enable_custom_integrations, hass):

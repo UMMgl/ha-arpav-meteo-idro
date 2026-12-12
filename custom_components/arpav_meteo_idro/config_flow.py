@@ -4,7 +4,6 @@ import logging
 import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er, selector
@@ -53,7 +52,7 @@ from .const import (
     SENSOR_TYPES,
 )
 from . import hydro, metar
-from .hydro_config_flow import HydroConfigFlowMixin, HydroOptionsFlowHandler
+from .hydro_config_flow import HydroConfigFlowMixin, HydroOptionsFlowHandler, update_entry_and_reload
 from .coordinator import haversine
 from .http_limits import ARPAV_API_ORIGINS, get_within_origins, read_json_limited
 
@@ -194,14 +193,6 @@ async def fetch_stations_air(hass, cod_parametro):
         stations = {item["CODSEQST"]: item for item in sorted_stations}
 
         return id_to_name, stations
-
-
-# the recoverable states in which an entry is not running and has no update listener to reload it
-_IDLE_STATES = (
-    ConfigEntryState.NOT_LOADED,
-    ConfigEntryState.SETUP_RETRY,
-    ConfigEntryState.SETUP_ERROR,
-)
 
 
 def async_migrate_entity_unique_ids(hass, entry, old, new):
@@ -461,7 +452,7 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
     async def async_step_reconfigure(self, user_input=None):
         """Change the municipality, zone or station of an entry without deleting it."""
         if self._get_reconfigure_entry().data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_HYDRO:
-            return self.async_abort(reason="reconfigure_not_supported")
+            return await self.async_step_hydro_reconfigure(user_input)
         return await self.async_step_weather(user_input)
 
     async def async_step_reconfigure_zone(self, user_input=None):
@@ -481,14 +472,8 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
         )
         # the entry reloads from its own update listener (the options listener), once, and
         # only when something changed: async_update_reload_and_abort would reload it twice
-        # an entry that is not running (for instance waiting to retry a silent station) has
-        # no listener: it is set up again explicitly. The state is read before the update,
-        # because the listener starts unloading the entry as soon as it is called.
-        idle = entry.state in _IDLE_STATES and entry.disabled_by is None
-        changed = self.hass.config_entries.async_update_entry(
-            entry, unique_id=unique_id, title=title, data={**entry.data, **data})
-        if changed and idle:
-            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        update_entry_and_reload(
+            self.hass, entry, unique_id=unique_id, title=title, data={**entry.data, **data})
         return self.async_abort(reason="reconfigure_successful")
 
 
