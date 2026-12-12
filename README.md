@@ -101,6 +101,7 @@ Add the integration and choose **Weather location**: pick your municipality (it 
 
 - **Sky condition, day and night.** ARPAV stations do not report it, so the integration computes it from the solar radiation by day and the night sky brightness by night, or takes it from a METAR or the forecast: you choose the source in the options.
 - **METAR.** Optionally pick a nearby aerodrome (listed by distance) to get the cloud cover and to fill in what the station does not measure, typically visibility and pressure.
+- **Change it later.** *Settings → Devices & services → ARPAV Meteo e Idro → ⋮ → Reconfigure* lets you pick another municipality, zone or station without deleting the location: the entities keep their entity IDs, so dashboards and automations keep working. A station can belong to one location only.
 - **Where each value comes from.** Every entity says whether a value is measured by the station, by the aerodrome or comes from the forecast (`source` attributes).
 
 **More:** [setup fields, options, how the condition is computed, METAR, data provenance, the sky brightness archive and the raw data](docs/weather.md).
