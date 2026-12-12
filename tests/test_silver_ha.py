@@ -11,7 +11,7 @@ import aiohttp
 import pytest
 
 pytest.importorskip("fcntl")  # Home Assistant tests need a POSIX system
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 from homeassistant import config_entries  # noqa: E402
 from homeassistant.data_entry_flow import FlowResultType  # noqa: E402

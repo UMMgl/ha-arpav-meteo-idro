@@ -60,7 +60,7 @@ rules:
   docs-known-limitations: done
   docs-supported-devices:
     status: exempt
-    comment: no devices, ARPAV stations are selected from the registry
+    comment: service devices only (one per ARPAV station, DeviceEntryType.SERVICE), no hardware to list; the stations are selected from the ARPAV registry
   docs-supported-functions: done
   docs-troubleshooting: done
   docs-use-cases: done

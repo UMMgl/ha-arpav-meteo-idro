@@ -135,8 +135,10 @@ test lock is compiled with the overrides in `requirements_test.overrides`
 (`uv pip compile --override`). The lock stays complete and hash-pinned; CI
 installs it with `--no-deps` and pip-audit reads it with `--no-deps
 --disable-pip`, because pip's resolver would reject an override as a conflict.
-An override is removed when the pytest plugin pins a Home Assistant release that
-ships it.
+An override is removed when the test lock moves to a Home Assistant release that
+ships it: the Pillow override was removed when the tests moved to
+`pytest-homeassistant` 2026.12.0 with `homeassistant` 2026.12.0, which ships
+Pillow 13.0.0; the overrides file stays, empty, for the next case.
 
 ## Verifying a release
 
