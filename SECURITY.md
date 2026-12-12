@@ -125,7 +125,29 @@ the build, why it cannot be exploited here or what compensates for it, and an
 expiry date (at most one quarter); it is removed or renewed with a new reason at
 the quarterly review.
 
-Accepted findings: none.
+Accepted findings, listed one per requirements file in
+[`.github/pip-audit-accepted.txt`](.github/pip-audit-accepted.txt). The Security
+workflow accepts an ID only for the file named in its entry, never for the
+`manifest.json` requirements, and fails when an entry has expired, is malformed or
+no longer matches a finding of that file (the package was upgraded or fixed).
+
+- **orjson 3.13.0**: PYSEC-2026-4403 (`loads()` key hash collision), PYSEC-2026-4404
+  and PYSEC-2026-4406 (`dumps()` heap buffer overflows), PYSEC-2026-4405 (`loads()`
+  of a released `memoryview`). No fixed version exists, and Home Assistant
+  2026.12.0 requires `orjson==3.13.0`. Accepted in `requirements_test.txt` (the
+  test lock, installed by the Tests workflow) and `requirements_ha.txt` (the Home
+  Assistant release the integration is developed against: audited, not installed by
+  any workflow). Not shipped: the integration's only requirement is `defusedxml`;
+  the orjson that runs in a user's Home Assistant is a dependency of Home Assistant
+  itself and is fixed by Home Assistant updates. Not exploitable here: the
+  advisories need JSON or Python data controlled by an attacker, while the tests
+  read only the recorded documents in `tests/fixtures/` and objects built by the
+  tests, never JSON from an external source. Compensating controls: the Tests job
+  runs on a throw-away runner with `contents: read` and no secrets, and a change to
+  the fixtures is reviewed like code; pip-audit runs on every change and every
+  Monday. **Expires 2027-03-12.** Remove the entries (here and in the file) as soon
+  as Home Assistant adopts a fixed orjson release and the locks move to it; the
+  workflow fails once they no longer match.
 
 Fixed by upgrading: `requirements_ha.txt` homeassistant 2026.10.2 to 2026.11.1
 (Pillow 13.0.0 and uv 0.13.6; 43 advisories). `requirements_test.txt` Pillow
