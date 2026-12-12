@@ -82,10 +82,10 @@ municipality redacted), docs-data-update, docs-examples (`examples/`),
 docs-known-limitations, docs-supported-functions, docs-troubleshooting, docs-use-cases,
 entity-category, entity-device-class, entity-disabled-by-default (Observed at and Level
 change, new installations only), entity-translations, exception-translations,
-icon-translations, stale-devices (devices of deselected stations are removed when the entry
+icon-translations, repair-issues (Repairs issues for a hydrometric station that stops publishing or leaves the ARPAV registry, fixable by removing it from the entry, and for a weather station that stops publishing), stale-devices (devices of deselected stations are removed when the entry
 reloads, and can be deleted by hand). ➖ discovery, discovery-update-info,
 docs-supported-devices, dynamic-devices.
-To do: reconfiguration-flow, repair-issues (the hydrometric stations raise Repairs issues; the weather station is the remaining part).
+To do: reconfiguration-flow.
 
 ## Platinum
 
