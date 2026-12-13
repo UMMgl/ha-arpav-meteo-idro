@@ -18,8 +18,12 @@ round). The rules below come from the design note of #47:
   the samples found is kept apart as ``partial_sum``, a lower bound;
 * a sentinel (``>>``, ``null``, text, NaN, infinity) or a negative value counts
   as a missing sample; nothing here ever raises on the content of the rows;
-* a row off the 5-minute grid of ``T_end`` (another step, a shifted series)
-  makes every window that holds it ``None``: its rain could not be counted;
+* a row off the 5-minute grid of ``T_end`` (another step, or a row out of line
+  with the last one) makes every window that holds it ``None``: its rain could
+  not be counted; a series shifted as a whole (all at :02, :07, ...) is fine,
+  since the grid follows its last sample;
+* a row stamped in the future (beyond ``now`` plus 10 minutes) is ignored, and
+  a sample above 500 mm in 5 minutes counts as missing;
 * rows with the same ``dataora`` count once: the first one that gives a value
   wins, the same rule the coordinator uses for the latest row of each type;
 * "today" starts at midnight Europe/Rome (23 or 25 hours on the days the clock
@@ -52,13 +56,32 @@ Same as ``hydro.DEFAULT_STALE_MINUTES``; ``3 × step + 30`` (45 minutes) is
 smaller, so it does not apply. ARPAV publishes the samples 15-25 minutes late.
 """
 
+FUTURE_TOLERANCE = timedelta(minutes=10)
+"""A row stamped later than ``now`` plus this is ignored.
+
+ARPAV publishes a sample 15-25 minutes after its time, so a real row is never
+in the future; the margin only absorbs a Home Assistant clock a few minutes
+slow. A row from the future would move ``T_end`` there: every window would be
+empty, and today would span from midnight to that date.
+"""
+
+MAX_SAMPLE_MM = 500.0
+"""Rain in one 5-minute sample above this (mm) is not a measurement.
+
+The heaviest rain ever recorded is a few tens of mm in 5 minutes. The cap also
+keeps every sum finite: values near the largest float would overflow.
+"""
+
+MAX_WINDOW_SAMPLES = 25 * 12
+"""The longest window, today on the day of 25 hours: a defence in depth."""
+
 
 def sample_value(valore: object) -> float | None:
     """Return the rain of one sample, or None when it is not a valid value.
 
-    Valid means a finite number, zero or more; anything else (a sentinel such
-    as ``>>``, ``None``, text, NaN, infinity, a negative number, a boolean) is a
-    missing sample.
+    Valid means a finite number from 0 to ``MAX_SAMPLE_MM``; anything else (a
+    sentinel such as ``>>``, ``None``, text, NaN, infinity, a negative or an
+    implausibly large number, a boolean) is a missing sample.
     """
 
     if isinstance(valore, bool):
@@ -67,7 +90,7 @@ def sample_value(valore: object) -> float | None:
         value = float(valore)  # type: ignore[arg-type]
     except (TypeError, ValueError, OverflowError):
         return None
-    if not math.isfinite(value) or value < 0:
+    if not math.isfinite(value) or not 0 <= value <= MAX_SAMPLE_MM:
         return None
     return value
 
@@ -177,11 +200,15 @@ def _window(samples: Mapping[datetime, float | None], start: datetime, end: date
     """Return the rain in ``(start, end]``, counting the samples on the 5-minute grid."""
 
     expected = max(0, int((end - start) // STEP))
+    if expected > MAX_WINDOW_SAMPLES:
+        # cannot happen with the rows of ``precipitation_windows``: never loop on it
+        return RainWindow(value=None, start=start, end=end, samples_expected=expected,
+                          samples_valid=0, partial_sum=0.0, age_minutes=age_minutes)
     valid = [value for k in range(expected)
              if (value := samples.get(end - k * STEP)) is not None]
     total = round(math.fsum(valid), 2)
-    # a row between two grid points means another step or a shifted series: its rain
-    # would be left out of the sum, so the window cannot be trusted as complete
+    # a row between two grid points of T_end (another step, or one row out of
+    # line): its rain would be left out of the sum, so the window is not complete
     off_grid = any(start < stamp <= end and (end - stamp) % STEP for stamp in samples)
     complete = expected > 0 and len(valid) == expected and not off_grid
     return RainWindow(
@@ -203,7 +230,9 @@ def precipitation_windows(rows: Iterable[object], now: datetime) -> RainSummary:
     Never raises on the content of ``rows``.
     """
 
-    samples = _samples(rows)
+    # a row from the future cannot be a sample yet: leave it out (see FUTURE_TOLERANCE)
+    latest_possible = now + FUTURE_TOLERANCE
+    samples = {stamp: value for stamp, value in _samples(rows).items() if stamp <= latest_possible}
     if not samples:
         return RainSummary(end=None, step_minutes=None, intensity=None)
 

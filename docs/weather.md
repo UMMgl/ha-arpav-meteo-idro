@@ -228,10 +228,15 @@ minutes late. Each sample is the rain of the 5 minutes that end at its time.
   every sample of its window is there. Otherwise the sensor is `unknown` and
   `partial_sum` gives the sum of the samples found: a lower bound, since the
   missing ones may have held rain. A sample that is not a number zero or more
-  (for example `>>`) counts as missing, and a sample that is not on the
-  5-minute steps of the window (another interval, a shifted series) makes the
-  total `unknown` too, since its rain could not be counted. So a single lost sample makes the
-  24 hour total `unknown` for up to 24 hours, and today's total until midnight.
+  (for example `>>`) or that is above 500 mm in 5 minutes counts as missing.
+  A sample that is not on the 5-minute steps counted back from the last one
+  (another interval, or a single row out of line) makes the total `unknown`
+  too, since its rain could not be counted; a series shifted as a whole (all
+  samples at :02, :07, ...) is still counted normally. So a single lost sample
+  makes the 24 hour total `unknown` for up to 24 hours, and today's total until
+  midnight.
+- A row dated more than 10 minutes after the Home Assistant clock is ignored:
+  it cannot be a published sample yet.
 - **Old data is not "the last hours".** When the last sample is more than 90
   minutes old, every total is `unknown`.
 - A METAR report never fills a rainfall sensor.

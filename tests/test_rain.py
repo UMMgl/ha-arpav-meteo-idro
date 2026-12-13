@@ -11,6 +11,7 @@ import importlib.util
 import math
 import pathlib
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -118,7 +119,7 @@ def test_a_dry_window_with_a_gap_is_not_zero():
 
 # --- 5. sentinels and negatives: missing, never an exception ----------------
 
-@pytest.mark.parametrize("sentinel", [">>", None, "", "n.d.", "NaN", "nan", "inf", "-0.2", -1, True, "1e400", [], {}])
+@pytest.mark.parametrize("sentinel", [">>", None, "", "n.d.", "NaN", "nan", "inf", "-0.2", -1, True, "1e400", "1e308", "500.1", [], {}])
 def test_sentinels_count_as_missing(sentinel):
     """A sentinel is a missing sample, never 0 and never an exception."""
     rows = _series()
@@ -324,12 +325,69 @@ def test_no_usable_row():
     assert summary.windows == {}
 
 
+# --- rows from the future and implausible values (Fable review of #161) ------
+
+def test_a_far_future_row_is_ignored_at_once():
+    """A row of the year 8999 must not stretch today over millennia."""
+    rows = _series() + [{"dataora": "8999-12-31T23:55:00", "valore": "0.1"}]
+    started = time.monotonic()
+    summary = rain.precipitation_windows(rows, END)
+    assert time.monotonic() - started < 2  # it took minutes before the fix
+    assert summary.end == END
+    assert summary.windows["today"].samples_expected == 252
+    assert summary.windows["1h"].value == 1.2
+
+
+def test_a_row_dated_tomorrow_does_not_hide_the_windows():
+    """A row stamped tomorrow is left out: T_end, windows and intensity stay right."""
+    rows = _series(value=lambda k: 0.1) + [
+        {"dataora": (END + timedelta(days=1)).strftime(FMT), "valore": "9.0"}]
+    summary = rain.precipitation_windows(rows, END + timedelta(minutes=20))
+    assert summary.end == END
+    assert summary.intensity == 1.2
+    for name, expected in EXPECTED.items():
+        assert summary.windows[name].value == round(expected * 0.1, 2)
+
+
+def test_a_row_within_the_clock_tolerance_is_kept():
+    """A Home Assistant clock a few minutes slow does not drop the newest sample."""
+    late_clock = END - rain.FUTURE_TOLERANCE
+    assert rain.precipitation_windows(_series(), late_clock).end == END
+    too_early = END - rain.FUTURE_TOLERANCE - timedelta(minutes=1)
+    assert rain.precipitation_windows(_series(), too_early).end == END - timedelta(minutes=5)
+
+
+def test_huge_values_are_missing_and_never_overflow():
+    """Two of the largest floats in a window: missing samples, no OverflowError, no inf."""
+    rows = _series()
+    rows[0]["valore"] = sys.float_info.max
+    rows[1]["valore"] = "1e308"
+    summary = rain.precipitation_windows(rows, END)
+    assert summary.intensity is None
+    assert summary.windows["1h"].value is None
+    assert summary.windows["1h"].partial_sum == 1.0
+    assert rain.sample_value(rain.MAX_SAMPLE_MM) == rain.MAX_SAMPLE_MM
+    assert rain.sample_value(rain.MAX_SAMPLE_MM + 0.1) is None
+
+
+def test_the_window_loop_is_bounded():
+    """Defence in depth: a window longer than 25 hours is never walked sample by sample."""
+    started = time.monotonic()
+    window = rain._window({END: 0.1}, END - timedelta(days=365 * 1000), END, 0, False)
+    assert time.monotonic() - started < 1
+    assert window.value is None
+    assert window.samples_valid == 0
+    assert window.samples_expected > rain.MAX_WINDOW_SAMPLES
+
+
 # --- 15. properties (Hypothesis) ---------------------------------------------
 
 FUZZ = settings(max_examples=200, deadline=None)
 
 valore = st.one_of(
-    st.floats(allow_nan=True, allow_infinity=True),
+    # bounded, so the property never depends on how far beyond the cap a value is
+    st.floats(min_value=-1e6, max_value=1e6, allow_nan=False),
+    st.sampled_from([math.nan, math.inf, -math.inf, sys.float_info.max]),
     st.integers(min_value=-5, max_value=1000),
     st.sampled_from([">>", "", "n.d.", "NaN", "1e400", "-0.1", None, True, "0.2"]),
     st.text(max_size=6),
@@ -338,7 +396,11 @@ dataora = st.one_of(
     # mostly on or near the 5-minute grid of the last 30 hours
     st.integers(min_value=0, max_value=30 * 60).map(
         lambda minutes: (END - timedelta(minutes=minutes)).strftime(FMT)),
-    st.sampled_from(["", "garbage", "0001-01-01T00:00:00", "9999-12-31T23:59:59"]),
+    st.sampled_from(["", "garbage", "0001-01-01T00:00:00", "9999-12-31T23:59:59",
+                     "8999-12-31T23:55:00", "2027-06-01T12:00:00", "2126-01-01T00:00:00"]),
+    # rows from the near future, around the clock of the test
+    st.integers(min_value=1, max_value=3 * 24 * 60).map(
+        lambda minutes: (END + timedelta(minutes=minutes)).strftime(FMT)),
     st.none(),
     st.integers(),
 )
@@ -356,11 +418,20 @@ clock = st.integers(min_value=-60, max_value=3 * 24 * 60).map(lambda minutes: EN
 @given(rows=st.lists(row, max_size=60), now=clock)
 @example(rows=[{"dataora": "9999-12-31T23:55:00", "valore": "1"}], now=END)
 @example(rows=[{"dataora": "1900-01-01T00:00:00", "valore": "1"}], now=END)
+# two of the largest floats on the grid: their sum would overflow without the cap
+@example(rows=[{"dataora": END.strftime(FMT), "valore": sys.float_info.max},
+               {"dataora": (END - timedelta(minutes=5)).strftime(FMT), "valore": sys.float_info.max}],
+         now=END)
 def test_arbitrary_rows_never_raise(rows, now):
     """Whatever the rows, the result is consistent and nothing is raised."""
     summary = rain.precipitation_windows(rows, now)
+    if summary.end is not None:
+        assert summary.end <= now + rain.FUTURE_TOLERANCE
+    if summary.intensity is not None:
+        assert math.isfinite(summary.intensity)
     for window in summary.windows.values():
-        assert 0 <= window.samples_valid <= window.samples_expected
+        assert 0 <= window.samples_valid <= window.samples_expected <= rain.MAX_WINDOW_SAMPLES
+        assert math.isfinite(window.partial_sum)
         assert window.partial_sum >= 0
         if window.value is not None:
             assert window.coverage == 1
