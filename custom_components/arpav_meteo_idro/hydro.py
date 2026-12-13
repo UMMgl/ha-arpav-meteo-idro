@@ -55,7 +55,7 @@ def station_file(link: str | None, station_id: str) -> str:
         return link.strip()
     if not STATION_ID.fullmatch(str(station_id).strip()):
         raise HydroParseError(f"invalid station id {station_id!r}")
-    return f"{int(station_id):04d}.xml"
+    return f"{int(str(station_id).strip()):04d}.xml"  # the validated ID, as int() strips less than str
 
 
 def station_url(link: str | None, station_id: str) -> str:
