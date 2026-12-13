@@ -43,6 +43,10 @@ STATIONS = [
     ("595", "Bacchiglione a Ponte San Nicolo'", None),
     ("287", "Bacchiglione a Bovolenta", (5.5, 6.5, 7.0)),
 ]
+# short names for the headers of the narrow charts of the side-by-side row (the table and the
+# other charts keep the full names); a station that is not listed keeps its full name
+SHORT_NAMES = {"276": "P. Marchese", "333": "Vicenza", "303": "Longare", "308": "Montegalda",
+               "334": "Voltabarozzo", "595": "S. Nicolò", "287": "Bovolenta"}
 # chart_max_m of the stations without thresholds (None: the sensor has none);
 # changed with --chart-max
 CHART_MAX: dict[str, float] = {"334": 10.0}
@@ -52,6 +56,8 @@ SUFFIXES = {
     "it": {"level": "livello_idrometrico", "status": "stato"},
 }
 LEVEL_SUFFIX = SUFFIXES["en"]["level"]
+# G2 and G3 can be close: their labels sit at opposite ends of the lines, so they never overlap
+LABEL_SIDE = {"g1": {}, "g2": {"position": "left", "textAnchor": "start"}, "g3": {}}
 COLORS = {"below": "#1e88e5", "g1": "#fbc02d", "g2": "#ef6c00", "g3": "#c62828"}
 # marker for "draw the 10-minute samples of the level sensor": the attribute is not
 # recorded, so it feeds the last 24 hours only; longer periods use the Recorder
@@ -135,7 +141,8 @@ def slug(text: str) -> str:
     return out.strip("_")
 
 
-def chart(station_id, name, thresholds, span="24h", height=260, hourly=False, group_by=PERIODS[1][2], y_axis=True):
+def chart(station_id, name, thresholds, span="24h", height=260, hourly=False, group_by=PERIODS[1][2], y_axis=True,
+          short=False):
     """Return an ApexCharts card for a station."""
     entity = f"sensor.{slug(name)}_{LEVEL_SUFFIX}"
 
@@ -193,17 +200,18 @@ def chart(station_id, name, thresholds, span="24h", height=260, hourly=False, gr
                                          threshold=value))
         apex["annotations"] = {"yaxis": [
             {"y": v, "borderColor": COLORS[k], "strokeDashArray": 4,
-             "label": {"text": k.upper(), "style": {"background": COLORS[k], "color": "#fff"}}}
+             "label": {"text": k.upper(), "style": {"background": COLORS[k], "color": "#fff"}, **LABEL_SIDE[k]}}
             for v, k in zip(thresholds, ("g1", "g2", "g3"), strict=True)]}
     else:
         # no ARPAV thresholds: the soft maximum is the chart_max_m of the sensor, if any
         ceiling = CHART_MAX.get(station_id)
         axis.update(min="|-0.5|", max=f"~{ceiling:g}" if ceiling else "|+0.5|")
+    title = (SHORT_NAMES.get(station_id) if short else None) or hydro.normalize_name(name.split(" a ", 1)[-1])
     # no update_interval: a card created hidden (period selector, phone/wide
     # layout) would wait for the interval before loading and show N/A; without
     # it the card loads at once and refreshes on every new state of the sensor
     return {"type": "custom:apexcharts-card", "graph_span": span,
-            "header": {"show": True, "title": hydro.normalize_name(name.split(" a ", 1)[-1]), "show_states": not hourly},
+            "header": {"show": True, "title": title, "show_states": not hourly},
             "series": all_series, "yaxis": [axis], "apex_config": apex, "card_mod": {"style": CARD_MOD}}
 
 
@@ -239,7 +247,7 @@ def chart_rows(span="24h", group_by=PERIODS[1][2], hourly=False, extra=(), y_axi
     """
     return [
         {"type": "horizontal-stack", "grid_options": {"columns": "full"}, "visibility": [*extra, WIDE],
-         "cards": [chart(i, n, t, span, 260, hourly, group_by, y_axis == "all") for i, n, t in STATIONS]},
+         "cards": [chart(i, n, t, span, 260, hourly, group_by, y_axis == "all", short=True) for i, n, t in STATIONS]},
         {"type": "vertical-stack", "grid_options": {"columns": "full"}, "visibility": [*extra, NARROW],
          "cards": [chart(i, n, t, span, 170, hourly, group_by, y_axis != "off") for i, n, t in STATIONS]},
     ]

@@ -296,3 +296,37 @@ def test_bad_command_line_options_stop_with_a_usage_message(args, message):
     assert result.returncode != 0
     assert message in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_row_charts_use_short_station_names_and_the_others_keep_the_full_ones(generator):
+    """The narrow charts of the side-by-side row have short headers; stacked and Recorder charts do not."""
+    view = generator.build_view("it", True)
+    titles = {}
+    for card, parents in walk(view):
+        if card.get("type") == "custom:apexcharts-card":
+            kind = "row" if any(p.get("type") == "horizontal-stack" for p in parents) else "other"
+            titles.setdefault(kind, set()).add(card["header"]["title"])
+    assert titles["row"] == set(generator.SHORT_NAMES.values())
+    assert max(len(t) for t in titles["row"]) <= 12
+    assert "Ponte Marchese" in titles["other"] and "Padova Voltabarozzo" in titles["other"]
+
+
+@pytest.mark.parametrize("name", sorted(GENERATED))
+def test_g2_label_sits_on_the_other_side_of_g1_and_g3(name):
+    """G2 and G3 labels cannot overlap: G2 is anchored at the left end of its line, G1 and G3 at the right."""
+    checked = 0
+    for card, _ in apex_cards(name):
+        for annotation in card["apex_config"].get("annotations", {}).get("yaxis", []):
+            label = annotation["label"]
+            if label["text"] == "G2":
+                assert label["position"] == "left" and label["textAnchor"] == "start"
+            else:
+                assert "position" not in label
+            checked += 1
+    assert checked
+
+
+def test_italian_wind_tile_has_a_short_name():
+    """The speed tile name fits a phone (390 px): "Velocità", not "Velocità del vento"."""
+    tiles = [c for c, _ in walk(yaml.safe_load(read("wind_downstream_bacchiglione_it.yaml"))) if c.get("type") == "tile"]
+    assert [c["name"] for c in tiles] == ["Velocità", "Vento da"]

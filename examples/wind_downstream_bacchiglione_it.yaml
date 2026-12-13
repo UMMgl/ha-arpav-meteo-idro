@@ -23,7 +23,7 @@ sections:
         icon: mdi:weather-windy
       - type: tile
         entity: sensor.arpa_veneto_weather_velocita_vento_a_chioggia_sant_anna_venezia  # sostituisci con il tuo
-        name: Velocità del vento
+        name: Velocità
         icon: mdi:weather-windy
         vertical: false
       - type: tile

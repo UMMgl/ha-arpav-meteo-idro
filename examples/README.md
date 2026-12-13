@@ -84,7 +84,7 @@ view with the [generator](#make-them-for-your-river) and edit them.
    > to be `Ultima ora` (last hour) and is now `Ultime 6 ore` (last 6 hours).
    > Edit the helper (**Settings → Devices & services → Helpers → Bacchiglione
    > periodo grafici → Settings → Options**) and rename that option, or the
-   > 6-hour charts are never shown. The 10-minute samples of the last 6 hours
+   > 6-hour charts are never shown. Every sample of the last 6 hours (usually one every 10 minutes)
    > show the trend that a single hour did not.
 3. **Paste the view**: open a dashboard, **Edit dashboard → ⋮ → Raw configuration
    editor**, and add the file as a new item under `views:` (or create a new
