@@ -28,6 +28,9 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
 class ArpaVenetoSensor(ArpavWeatherEntity, SensorEntity):
     """Representation of an ARPA Veneto sensor."""
 
+    # they change at every update: kept in the state, left out of the database (#47)
+    _unrecorded_attributes = frozenset({"last_update", "window_start", "window_end", "age_minutes"})
+
     def __init__(self, coordinator, config_entry, sensor_type):
         """Initialize the sensor."""
         super().__init__(coordinator, config_entry)

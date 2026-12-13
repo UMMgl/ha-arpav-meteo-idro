@@ -7,7 +7,16 @@ therefore carries the origin it was observed by, exposed as extra state
 attributes, so that a measurement can be told apart from a forecast.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+KIND_MEASURED = "measured"
+"""A value as the origin observed it."""
+
+KIND_DERIVED = "derived"
+"""A value computed from measured ones, e.g. a rainfall total over a window."""
+
+KIND_FORECAST = "forecast"
+"""A value from the forecast bulletin."""
 
 
 @dataclass
@@ -26,13 +35,23 @@ class Provenance:
     rule: str | None = None
     """For the computed condition only: the criterion that decided it."""
 
-    def as_attributes(self) -> dict[str, str]:
+    kind: str | None = None
+    """One of the KIND_* constants: measured, derived or forecast."""
+
+    details: dict[str, object] = field(default_factory=dict)
+    """Further attributes of a derived value, e.g. its window and coverage."""
+
+    def as_attributes(self) -> dict[str, object]:
         """Return the provenance as extra state attributes, skipping empty fields."""
 
-        attributes: dict[str, str | None] = {
+        attributes: dict[str, object] = {
             "source": self.source,
             "source_name": self.name,
             "source_observed_at": self.observed_at,
             "source_rule": self.rule,
+            "value_kind": self.kind,
         }
-        return {key: value for key, value in attributes.items() if value is not None}
+        attributes = {key: value for key, value in attributes.items() if value is not None}
+        # the details are kept even when None: an unknown window still has a coverage
+        attributes.update(self.details)
+        return attributes

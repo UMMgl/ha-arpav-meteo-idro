@@ -10,7 +10,7 @@ the integration compares them with the clock.
 import copy
 import json
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -60,6 +60,24 @@ def _shifted(payload, field, newest):
     return payload
 
 
+def _with_rain_series(payload, hours=30, rain=None):
+    """Replace the 3 sparse PREC rows with a complete 5-minute series up to the newest one.
+
+    The newest sample holds 0.2 mm, the one 10 minutes earlier 0.4 mm and the one
+    exactly 6 hours earlier 1.0 mm: 0.6 mm in 1 h and 3 h, 0.6 mm in 6 h (its
+    start is left out), 1.6 mm in 12 h and 24 h.
+    """
+    rows = [row for row in payload["data"] if row.get("tipo") != "PREC"]
+    newest = max(datetime.strptime(row["dataora"], FMT)
+                 for row in payload["data"] if row.get("tipo") == "PREC")
+    rain = rain if rain is not None else {0: "0.2", 2: "0.4", 72: "1.0"}
+    for k in range(hours * 12):
+        rows.append({"nome_stazione": "Legnaro", "tipo": "PREC", "unitnm": "mm",
+                     "dataora": (newest - timedelta(minutes=5 * k)).strftime(FMT),
+                     "valore": rain.get(k, "0.0")})
+    return {**payload, "data": rows}
+
+
 def _forecast_payload():
     payload = load_json("arpav_forecast.json")
     today = datetime.now().date()
@@ -88,8 +106,8 @@ def _metar_payload():
 def _routes():
     now = _arpav_now()
     return {
-        "meteo_meteogrammi_tabella": _shifted(load_json("arpav_meteogrammi_tabella.json"), "dataora",
-                                             now - timedelta(minutes=5)),
+        "meteo_meteogrammi_tabella": _with_rain_series(_shifted(
+            load_json("arpav_meteogrammi_tabella.json"), "dataora", now - timedelta(minutes=5))),
         "bollettini_meteo_simboli_en": _forecast_payload(),
         "aria_valori_orari": _air_quality_payload(),
         "meteo_meteogrammi?rete=MGRAMMIBRI": load_json("arpav_brightness_network.json"),
@@ -160,10 +178,10 @@ async def test_setup_exposes_weather_and_sensors(enable_custom_integrations, has
     assert sensor.attributes["source"] == "station"
     hourly = hass.states.get(_entity_id(hass, "sensor", f"arpav_precipitation_hourly_{STATION}"))
     assert float(hourly.state) == 2.4
-    cumulative = hass.states.get(_entity_id(hass, "sensor", f"arpav_precipitation_cumulative_1h_{STATION}"))
-    assert float(cumulative.state) == 0.6
-    day = hass.states.get(_entity_id(hass, "sensor", f"arpav_precipitation_cumulative_24h_{STATION}"))
-    assert float(day.state) == 1.6
+    for window, expected in (("1h", 0.6), ("3h", 0.6), ("6h", 0.6), ("12h", 1.6), ("24h", 1.6)):
+        cumulative = hass.states.get(
+            _entity_id(hass, "sensor", f"arpav_precipitation_cumulative_{window}_{STATION}"))
+        assert float(cumulative.state) == expected
     probability = hass.states.get(_entity_id(hass, "sensor", f"arpav_precipitation_probability_{STATION}"))
     assert probability.attributes["source"] == "forecast"
 
@@ -418,8 +436,8 @@ async def test_oversized_response_is_an_update_failure(enable_custom_integration
 
 # --- sky classification ----------------------------------------------------
 
-DAY = datetime(2026, 8, 18, 12, 0, tzinfo=coord.timezone(timedelta(hours=1)))
-NIGHT = datetime(2026, 8, 18, 1, 0, tzinfo=coord.timezone(timedelta(hours=1)))
+DAY = datetime(2026, 8, 18, 12, 0, tzinfo=timezone(timedelta(hours=1)))
+NIGHT = datetime(2026, 8, 18, 1, 0, tzinfo=timezone(timedelta(hours=1)))
 LAT, LON = 45.34, 11.95
 
 
@@ -594,6 +612,8 @@ def test_values_from_observation():
     assert f({"tipo": "VISIB", "valore": "1500"}) == {"visibility": 1.5}
     assert f({"tipo": "PRESS", "valore": "1000"}) == {"pressure": 1000.0}
     assert f({"tipo": "PREC", "valore": "0.4"}) == {"precipitation": 0.4}
+    for sentinel in (">>", "", "n.d.", "NaN", "-0.2"):  # a missing sample, never 0 (#47)
+        assert f({"tipo": "PREC", "valore": sentinel}) == {}
     assert f({"tipo": "DVENTO", "valore": "180"})["wind_bearing"] == "S"
     assert f({"tipo": "VVENTO", "valore": "10"}) == {"wind_speed": 36.0}
     assert f({"tipo": "BFOGL", "valore": "7"}) == {"leaf_wetness": 7.0}
@@ -638,14 +658,6 @@ def test_arpav_isoformat():
     assert coord._arpav_isoformat("bad") == "bad"
 
 
-def test_cumulate_since():
-    """Only the data points after the limit are summed."""
-    data = [{"dataora": "2026-08-18T14:00:00", "valore": "0.2"},
-            {"dataora": "2026-08-18T10:00:00", "valore": "1.0"}]
-    since = datetime(2026, 8, 18, 12, 0, tzinfo=coord.timezone(timedelta(hours=1)))
-    assert coord._cumulate_since(data, since) == 0.2
-
-
 def test_geometry_and_astronomy():
     """Distances and moon illumination are sane."""
     assert coord.haversine(45.0, 11.0, 45.0, 11.0) == 0
@@ -680,3 +692,157 @@ def test_forecast_helpers():
     assert coord._get_forecast_datetime("2026-08-18", "").hour == 12
     with pytest.raises(ValueError):
         coord._get_forecast_datetime("2026-08-18", "weekend")
+
+
+# --- rainfall windows (#47) ------------------------------------------------
+
+def _state(hass, key):
+    return hass.states.get(_entity_id(hass, "sensor", f"arpav_{key}_{STATION}"))
+
+
+def _set_prec(api, steps_back, valore):
+    """Change the PREC sample ``steps_back`` × 5 minutes before the newest one."""
+    rows = api.routes["meteo_meteogrammi_tabella"]["data"]
+    prec = sorted((row for row in rows if row.get("tipo") == "PREC"),
+                  key=lambda row: row["dataora"], reverse=True)
+    prec[steps_back]["valore"] = valore
+
+
+async def test_rain_windows_expose_their_provenance(enable_custom_integrations, hass, api):
+    """value_kind tells measured, derived and forecast apart; windows give their extent."""
+    entry = await _setup(hass, api)
+
+    one = _state(hass, "precipitation_cumulative_1h").attributes
+    assert one["source"] == "station"  # unchanged
+    assert one["source_name"] == "Legnaro"
+    assert one["value_kind"] == "derived"
+    assert one["samples_expected"] == one["samples_valid"] == 12
+    assert one["coverage"] == 1
+    assert "partial_sum" not in one
+    assert one["window_end"] == one["source_observed_at"]
+    window = datetime.fromisoformat(one["window_end"]) - datetime.fromisoformat(one["window_start"])
+    assert window == timedelta(hours=1)
+    assert 0 <= one["age_minutes"] <= 10
+    assert _state(hass, "precipitation_cumulative_24h").attributes["samples_expected"] == 288
+
+    for key, kind in (("precipitation", "measured"), ("temperature", "measured"),
+                      ("precipitation_hourly", "derived"), ("precipitation_cumulative_today", "derived"),
+                      ("precipitation_probability", "forecast")):
+        assert _state(hass, key).attributes["value_kind"] == kind, key
+    assert "window_start" not in _state(hass, "precipitation_hourly").attributes
+
+    # the condition keeps its own provenance, without a value kind
+    weather = hass.states.get(_entity_id(hass, "weather", UNIQUE_WEATHER)).attributes
+    assert weather["condition_source"] == "station"
+    assert "condition_value_kind" not in weather
+    assert "condition_coverage" not in weather
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_rain_gap_is_unknown_never_zero(enable_custom_integrations, hass, api):
+    """A sentinel inside the windows: unknown with partial_sum, other observations intact."""
+    entry = await _setup(hass, api)
+    coordinator = entry.runtime_data.coordinator
+
+    for sentinel in (">>", None, "", "n.d.", "NaN", "-1"):
+        _set_prec(api, 1, sentinel)
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert coordinator.last_update_success is True
+        one = _state(hass, "precipitation_cumulative_1h")
+        assert one.state == "unknown"
+        assert one.attributes["samples_valid"] == 11
+        assert one.attributes["coverage"] == round(11 / 12, 4)
+        assert one.attributes["partial_sum"] == 0.6
+        assert _state(hass, "precipitation_cumulative_24h").state == "unknown"
+        assert float(_state(hass, "precipitation").state) == 0.2
+        assert float(_state(hass, "precipitation_hourly").state) == 2.4
+        assert _state(hass, "temperature").state == "30.5"
+
+    _set_prec(api, 1, "0.0")
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert float(_state(hass, "precipitation_cumulative_1h").state) == 0.6
+    assert "partial_sum" not in _state(hass, "precipitation_cumulative_1h").attributes
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_rain_sentinel_as_latest_sample(enable_custom_integrations, hass, api):
+    """The newest PREC row is a sentinel: rain now unknown, never the previous value or 0."""
+    _set_prec(api, 0, ">>")
+    entry = await _setup(hass, api)
+
+    assert _state(hass, "precipitation").state == "unknown"
+    assert _state(hass, "precipitation_hourly").state == "unknown"
+    assert _state(hass, "precipitation_cumulative_1h").state == "unknown"
+    assert _state(hass, "temperature").state == "30.5"
+    assert hass.states.get(_entity_id(hass, "weather", UNIQUE_WEATHER)).state not in {"unavailable", "rainy"}
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_rain_failure_keeps_the_other_observations(enable_custom_integrations, hass, api, caplog):
+    """Whatever goes wrong in the rainfall windows, the update and the rest survive."""
+    caplog.set_level(logging.DEBUG, logger="custom_components.arpav_meteo_idro.coordinator")
+    with patch.object(coord, "precipitation_windows", side_effect=RuntimeError("boom")):
+        entry = await _setup(hass, api)
+    coordinator = entry.runtime_data.coordinator
+
+    assert coordinator.last_update_success is True
+    assert _state(hass, "temperature").state == "30.5"
+    assert float(_state(hass, "precipitation").state) == 0.2
+    assert _state(hass, "precipitation_cumulative_1h").state == "unknown"
+    assert "Rainfall windows of station s1 not computed" in caplog.text
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_metar_never_fills_rainfall():
+    """An aerodrome has no rainfall comparable to the station's: never filled from METAR."""
+    sensors = {"precipitation": None, "precipitation_cumulative_1h": None, "pressure": None}
+    sources = {}
+    observation = metar.MetarObservation("LIPZ", observed_at="t", values={
+        "precipitation": 1.0, "precipitation_hourly": 2.0, "precipitation_cumulative_1h": 3.0,
+        "precipitation_cumulative_today": 4.0, "pressure": 1010.0})
+    coord._fill_missing_values(sensors, sources, observation)
+    assert sensors == {"precipitation": None, "precipitation_cumulative_1h": None, "pressure": 1010.0}
+    assert set(sources) == {"pressure"}
+    assert sources["pressure"].kind == "measured"
+
+
+def test_provenance_attributes():
+    """value_kind and the details are added; source keeps its meaning."""
+    plain = Provenance(source="station", name="Legnaro", observed_at="t")
+    assert plain.as_attributes() == {"source": "station", "source_name": "Legnaro", "source_observed_at": "t"}
+    derived = Provenance(source="station", kind="derived", details={"coverage": None, "samples_valid": 0})
+    assert derived.as_attributes() == {"source": "station", "value_kind": "derived",
+                                       "coverage": None, "samples_valid": 0}
+
+
+async def test_recorder_skips_the_changing_attributes(
+    recorder_mock, enable_custom_integrations, hass, api,
+):
+    """last_update, window_start, window_end and age_minutes stay out of the database."""
+    from homeassistant.components.recorder import history  # noqa: PLC0415
+    from homeassistant.util import dt as dt_util  # noqa: PLC0415
+
+    start = dt_util.utcnow() - timedelta(seconds=1)
+    entry = await _setup(hass, api)
+    await hass.async_block_till_done()
+    await recorder_mock.async_block_till_done()
+
+    entity_ids = [_entity_id(hass, "sensor", f"arpav_{key}_{STATION}")
+                  for key in ("precipitation_cumulative_1h", "temperature")]
+    assert "window_start" in hass.states.get(entity_ids[0]).attributes  # in the state machine
+    stored = await recorder_mock.async_add_executor_job(
+        lambda: history.get_significant_states(
+            hass, start, None, entity_ids, significant_changes_only=False))
+    for entity_id in entity_ids:
+        attributes = stored[entity_id][-1].attributes
+        assert attributes["source"] == "station"
+        assert attributes["value_kind"] in {"measured", "derived"}
+        for unrecorded in ("last_update", "window_start", "window_end", "age_minutes"):
+            assert unrecorded not in attributes
+    one = stored[entity_ids[0]][-1].attributes
+    assert one["coverage"] == 1
+    assert one["samples_expected"] == 12
+    assert "source_observed_at" in one  # kept in the history (decision 12)
+    assert await hass.config_entries.async_unload(entry.entry_id)

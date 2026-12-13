@@ -1,4 +1,17 @@
 ## [Unreleased]
+### :boom: Breaking Changes
+- **weather, rainfall**: the rainfall totals over 1, 3, 6, 12 and 24 hours and today no longer count a missing sample as 0 mm. A total is a number only when every 5-minute sample of its window is there; otherwise the sensor is `unknown` and the new attribute `partial_sum` gives the sum of the samples found, as a lower bound. A sentinel such as `>>`, text, NaN or a negative value counts as missing. The windows end at the last published sample, not at the clock, so the 1 hour total is always a full hour, and they are the interval `(start, end]`, so the sample at the start, which belongs to the 5 minutes before, is no longer added. Totals are also `unknown` when the last sample is more than 90 minutes old, and today's total just after midnight until the first sample of the day is published. The values can therefore differ slightly from 0.16.5. **Before you update:** an automation or template that compares a rainfall total with a number (for example a `numeric_state` trigger) does not fire while the total is `unknown`; check that this is what you want, or read `partial_sum` and `coverage`. See [Rainfall totals](docs/weather.md#rainfall-totals) (#47)
+
+### :rocket: Features and enhancements
+- **weather, provenance**: every weather sensor has the new attribute `value_kind`: `measured` (an observation of the station, of the air quality network or of the aerodrome), `derived` (the rainfall intensity and totals, computed from the station's samples) or `forecast` (the precipitation probability of the bulletin). `source` keeps its meaning: the rainfall totals are still `source: station`. Each rainfall total also has `window_start`, `window_end`, `samples_expected`, `samples_valid`, `coverage` and `age_minutes`. The state class and the units of the rainfall sensors are unchanged in this entry (#47)
+
+### :bug: Bug Fixes
+- **weather, rainfall**: a PREC value that is not a number (for example `>>`) no longer makes the whole weather update fail, which made temperature, wind and every other sensor unavailable; the rainfall is computed in a separate module, `rain.py`, that never raises on the content of the data, and anything that still goes wrong there leaves the other observations available. The rain of the last 5 minutes and the intensity are `unknown` when the last sample is not valid, instead of failing. A METAR report never fills a rainfall sensor (#47)
+
+### :gem: Quality
+- **recorder**: the weather sensors no longer store `last_update`, `window_start`, `window_end` and `age_minutes` in the database (`_unrecorded_attributes`): they change at every update, so each update wrote a new attributes row for every sensor. They are still in the state; `source_observed_at` is still stored (#47)
+- **tests**: `tests/test_rain.py` covers the rainfall windows without Home Assistant, with a property test (Hypothesis) on arbitrary rows; the weather tests use a complete 5-minute rain series instead of three scattered samples; `rain.py` is type-checked by mypy in strict mode (#47)
+
 ### :wrench: Chores
 - **release**: record 0.16.5 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.5 released and the follow-ups of its UX check and of the pip-audit accepted findings
 
