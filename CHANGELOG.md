@@ -1,4 +1,6 @@
 ## [Unreleased]
+
+## [0.16.5] - 2026-12-13
 ### :boom: Breaking Changes
 - **hacs**: the minimum Home Assistant version is **2026.8.0** (it was 2026.6.0). **Before you update:** check your Home Assistant version in **Settings → About**; on 2026.6 or 2026.7 HACS does not offer this update and you stay on 0.16.4 until you upgrade Home Assistant. Why: the device of a deselected station is now removed with `async_remove_device` (#147); from 2026.8.0 a device belongs to a single config entry, so this is exactly what the old call did. On 2026.6 and 2026.7 a device could still belong to several entries, and the new call would delete it, with the entities of the other entry, instead of only detaching it (checked on 2026.7.4 and 2026.8.0)
 
