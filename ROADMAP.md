@@ -16,7 +16,7 @@ disabled-by-default entities, exception translations).
 
 Minimum release tier: **Silver**.
 
-- [x] **10-minute samples in charts.** The level sensor exposes the last 24 hours
+- [x] **Every sample in charts (usually 10 minutes apart).** The level sensor exposes the last 24 hours
   of samples as an attribute (excluded from the Recorder) and the example
   dashboards draw them ([#57](https://github.com/UMMgl/ha-arpav-meteo-idro/pull/57)).
 - [x] **Map example** of the hydrometric stations

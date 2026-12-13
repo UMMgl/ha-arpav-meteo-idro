@@ -298,17 +298,32 @@ def test_bad_command_line_options_stop_with_a_usage_message(args, message):
     assert "Traceback" not in result.stderr
 
 
-def test_row_charts_use_short_station_names_and_the_others_keep_the_full_ones(generator):
-    """The narrow charts of the side-by-side row have short headers; stacked and Recorder charts do not."""
-    view = generator.build_view("it", True)
-    titles = {}
-    for card, parents in walk(view):
-        if card.get("type") == "custom:apexcharts-card":
-            kind = "row" if any(p.get("type") == "horizontal-stack" for p in parents) else "other"
-            titles.setdefault(kind, set()).add(card["header"]["title"])
-    assert titles["row"] == set(generator.SHORT_NAMES.values())
-    assert max(len(t) for t in titles["row"]) <= 12
-    assert "Ponte Marchese" in titles["other"] and "Padova Voltabarozzo" in titles["other"]
+# written out here, not read from the generator, so a swapped name is caught
+SHORT = {"276": "P. Marchese", "333": "Vicenza", "303": "Longare", "308": "Montegalda",
+         "334": "Voltabarozzo", "595": "S. Nicolò", "287": "Bovolenta"}
+FULL = {"276": "Ponte Marchese", "333": "Vicenza", "303": "Longare", "308": "Montegalda",
+        "334": "Padova Voltabarozzo", "595": "Ponte San Nicolò", "287": "Bovolenta"}
+
+
+@pytest.mark.parametrize("name", sorted(GENERATED))
+def test_row_charts_use_the_short_name_of_their_own_station(generator, name):
+    """Each chart header belongs to the station of its series: short in the row, full everywhere else."""
+    by_entity = {f"sensor.{generator.slug(n)}_{suffix['level']}": (i, n)
+                 for i, n, _ in generator.STATIONS for suffix in generator.SUFFIXES.values()}
+    seen = {"row": 0, "other": 0}
+    for card, parents in apex_cards(name):
+        station_id, _ = by_entity[card["series"][0]["entity"]]
+        in_row = any(p.get("type") == "horizontal-stack" for p in parents)
+        in_column = any(p.get("type") == "vertical-stack" for p in parents)
+        if in_row:
+            assert card["header"]["title"] == SHORT[station_id], (station_id, card["header"])
+            seen["row"] += 1
+        else:  # stacked charts of the phone layout and the Recorder section
+            assert card["header"]["title"] == FULL[station_id], (station_id, in_column, card["header"])
+            seen["other"] += 1
+    # the full view has 4 periods x 7 stations in the row; every view has stacked and Recorder charts
+    assert seen["row"] == (28 if "_full" in name else 7)
+    assert seen["other"] == (28 if "_full" in name else 7) + 7
 
 
 @pytest.mark.parametrize("name", sorted(GENERATED))

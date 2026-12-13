@@ -5,7 +5,7 @@
 Usage: python generate_hydro_dashboard.py [--lang en|it] [--full] [--chart-max ID=m,...]
        [--y-axis all|no-row|off] > view.yaml
 
-* basic: table, 24-hour charts (every 10-minute sample, from the ``samples_24h``
+* basic: table, 24-hour charts (every sample ARPAV publishes, usually 10 minutes apart, from the ``samples_24h``
   attribute of the level sensor) and 72-hour hourly Recorder means
 * --full: also legend, alert badges and a period selector (last 6 hours / day /
   week / month), which needs the helper of ``helpers_bacchiglione*.yaml``
@@ -59,7 +59,7 @@ LEVEL_SUFFIX = SUFFIXES["en"]["level"]
 # G2 and G3 can be close: their labels sit at opposite ends of the lines, so they never overlap
 LABEL_SIDE = {"g1": {}, "g2": {"position": "left", "textAnchor": "start"}, "g3": {}}
 COLORS = {"below": "#1e88e5", "g1": "#fbc02d", "g2": "#ef6c00", "g3": "#c62828"}
-# marker for "draw the 10-minute samples of the level sensor": the attribute is not
+# marker for "draw every sample of the level sensor": the attribute is not
 # recorded, so it feeds the last 24 hours only; longer periods use the Recorder
 SAMPLES = "samples_24h"
 SAMPLES_WINDOW = "samples_24h_window"  # same samples, cut to the graph span
@@ -124,7 +124,7 @@ TEXT = TEXTS["en"]
 # label (the position in TEXTS[lang]["periods"]), graph span, grouping of the states,
 # hourly Recorder means
 PERIODS = [
-    # the last 6 hours are drawn from the 10-minute samples too: a level that did
+    # the last 6 hours are drawn from every published sample too: a level that did
     # not change has no state change in the period and would return no point at all
     (0, "6h", SAMPLES_WINDOW, False),
     (1, "24h", SAMPLES, False),
