@@ -228,7 +228,9 @@ minutes late. Each sample is the rain of the 5 minutes that end at its time.
   every sample of its window is there. Otherwise the sensor is `unknown` and
   `partial_sum` gives the sum of the samples found: a lower bound, since the
   missing ones may have held rain. A sample that is not a number zero or more
-  (for example `>>`) counts as missing. So a single lost sample makes the
+  (for example `>>`) counts as missing, and a sample that is not on the
+  5-minute steps of the window (another interval, a shifted series) makes the
+  total `unknown` too, since its rain could not be counted. So a single lost sample makes the
   24 hour total `unknown` for up to 24 hours, and today's total until midnight.
 - **Old data is not "the last hours".** When the last sample is more than 90
   minutes old, every total is `unknown`.

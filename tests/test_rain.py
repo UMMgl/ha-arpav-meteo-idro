@@ -254,6 +254,25 @@ def test_irregular_step_gives_unknown_windows_and_no_intensity():
     assert all(window.value is None for window in summary.windows.values())
 
 
+def test_finer_step_is_not_a_complete_window():
+    """Every minute: the 5-minute grid is full, but the rain in between would be lost."""
+    summary = rain.precipitation_windows(_series(step=1), END)
+    assert summary.step_minutes == 1
+    assert summary.intensity == 6.0
+    assert all(window.value is None for window in summary.windows.values())
+    assert summary.windows["1h"].coverage == 1  # complete on the grid, but not trusted
+
+
+def test_an_off_grid_sample_makes_its_windows_unknown():
+    """A valid row between two grid points: the windows that hold it are unknown."""
+    rows = _series() + [{"dataora": (END - timedelta(minutes=67)).strftime(FMT), "valore": "5"}]
+    summary = rain.precipitation_windows(rows, END)
+    assert summary.step_minutes == 5
+    assert summary.windows["1h"].value == 1.2  # the row is before this window
+    assert summary.windows["3h"].value is None
+    assert summary.windows["24h"].value is None
+
+
 def test_five_minute_intensity():
     """The usual case: mm in 5 minutes × 12."""
     assert rain.precipitation_windows(_series(value=lambda k: 0.2), END).intensity == 2.4
@@ -346,6 +365,11 @@ def test_arbitrary_rows_never_raise(rows, now):
         if window.value is not None:
             assert window.coverage == 1
             assert window.value == window.partial_sum
+            # every valid row inside the window was summed: nothing was dropped
+            inside = math.fsum(
+                value for stamp, value in rain._samples(rows).items()
+                if value is not None and window.start < stamp <= window.end)
+            assert window.value == round(inside, 2)
         window.attributes()
 
 

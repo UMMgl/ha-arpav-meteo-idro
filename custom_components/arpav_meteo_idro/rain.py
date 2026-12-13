@@ -18,6 +18,8 @@ round). The rules below come from the design note of #47:
   the samples found is kept apart as ``partial_sum``, a lower bound;
 * a sentinel (``>>``, ``null``, text, NaN, infinity) or a negative value counts
   as a missing sample; nothing here ever raises on the content of the rows;
+* a row off the 5-minute grid of ``T_end`` (another step, a shifted series)
+  makes every window that holds it ``None``: its rain could not be counted;
 * rows with the same ``dataora`` count once: the first one that gives a value
   wins, the same rule the coordinator uses for the latest row of each type;
 * "today" starts at midnight Europe/Rome (23 or 25 hours on the days the clock
@@ -178,7 +180,10 @@ def _window(samples: Mapping[datetime, float | None], start: datetime, end: date
     valid = [value for k in range(expected)
              if (value := samples.get(end - k * STEP)) is not None]
     total = round(math.fsum(valid), 2)
-    complete = expected > 0 and len(valid) == expected
+    # a row between two grid points means another step or a shifted series: its rain
+    # would be left out of the sum, so the window cannot be trusted as complete
+    off_grid = any(start < stamp <= end and (end - stamp) % STEP for stamp in samples)
+    complete = expected > 0 and len(valid) == expected and not off_grid
     return RainWindow(
         value=total if complete and not stale else None,
         start=start,
