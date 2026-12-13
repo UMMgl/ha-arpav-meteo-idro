@@ -131,9 +131,13 @@ async def test_weather_options(enable_custom_integrations, hass, option_lists):
 async def test_weather_options_abort_when_arpav_is_unreachable(enable_custom_integrations, hass):
     """The options flow aborts cleanly when the air quality lists cannot be read."""
     entry = _weather_entry(hass)
-    with patch(f"{FLOW}.fetch_stations_air", AsyncMock(side_effect=aiohttp.ClientError("down"))):
+    fetch = AsyncMock(side_effect=aiohttp.ClientError("down"))
+    with patch(f"{FLOW}.fetch_stations_air", fetch):
         result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "cannot_connect"
+    # the first list fails: the other two requests are not even created, so none is
+    # left pending (RuntimeWarning: coroutine ... was never awaited)
+    assert fetch.call_count == fetch.await_count == 1
 
 
 # --- the station list: nearest to home first, province shown once ---------------------
