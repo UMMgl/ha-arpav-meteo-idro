@@ -84,7 +84,7 @@ view with the [generator](#make-them-for-your-river) and edit them.
    > to be `Ultima ora` (last hour) and is now `Ultime 6 ore` (last 6 hours).
    > Edit the helper (**Settings → Devices & services → Helpers → Bacchiglione
    > periodo grafici → Settings → Options**) and rename that option, or the
-   > 6-hour charts are never shown. The 10-minute samples of the last 6 hours
+   > 6-hour charts are never shown. Every sample of the last 6 hours (usually one every 10 minutes)
    > show the trend that a single hour did not.
 3. **Paste the view**: open a dashboard, **Edit dashboard → ⋮ → Raw configuration
    editor**, and add the file as a new item under `views:` (or create a new
@@ -109,7 +109,7 @@ view with the [generator](#make-them-for-your-river) and edit them.
 
 ## River dashboard
 
-The **basic** view has the table, 24-hour charts (10-minute samples) and
+The **basic** view has the table, 24-hour charts (every sample, usually 10 minutes apart) and
 72-hour hourly means from the Recorder. The **full** view adds the legend,
 alert badges and the period selector (6 hours, day, week, month).
 
@@ -117,7 +117,7 @@ The table lists the configured stations of the river (level, status dot, age of
 the observation, trend arrow, read from the Status sensor attributes); the
 charts show the monitored stations upstream to downstream, side by side on wide
 screens and stacked on phones, with missing measurements left as gaps. The
-24-hour charts draw every 10-minute sample from the `samples_24h` attribute
+24-hour charts draw every sample ARPAV publishes (usually 10 minutes apart) from the `samples_24h` attribute
 through the ApexCharts `data_generator` (the other periods of the full views
 use the Recorder). The 72-hour view shows hourly means from the Recorder,
 including recovered hours. The last 6 hours and the last day are drawn from

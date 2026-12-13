@@ -296,3 +296,52 @@ def test_bad_command_line_options_stop_with_a_usage_message(args, message):
     assert result.returncode != 0
     assert message in result.stderr
     assert "Traceback" not in result.stderr
+
+
+# written out here, not read from the generator, so a swapped name is caught
+SHORT = {"276": "P. Marchese", "333": "Vicenza", "303": "Longare", "308": "Montegalda",
+         "334": "Voltabarozzo", "595": "S. Nicolò", "287": "Bovolenta"}
+FULL = {"276": "Ponte Marchese", "333": "Vicenza", "303": "Longare", "308": "Montegalda",
+        "334": "Padova Voltabarozzo", "595": "Ponte San Nicolò", "287": "Bovolenta"}
+
+
+@pytest.mark.parametrize("name", sorted(GENERATED))
+def test_row_charts_use_the_short_name_of_their_own_station(generator, name):
+    """Each chart header belongs to the station of its series: short in the row, full everywhere else."""
+    by_entity = {f"sensor.{generator.slug(n)}_{suffix['level']}": (i, n)
+                 for i, n, _ in generator.STATIONS for suffix in generator.SUFFIXES.values()}
+    seen = {"row": 0, "other": 0}
+    for card, parents in apex_cards(name):
+        station_id, _ = by_entity[card["series"][0]["entity"]]
+        in_row = any(p.get("type") == "horizontal-stack" for p in parents)
+        in_column = any(p.get("type") == "vertical-stack" for p in parents)
+        if in_row:
+            assert card["header"]["title"] == SHORT[station_id], (station_id, card["header"])
+            seen["row"] += 1
+        else:  # stacked charts of the phone layout and the Recorder section
+            assert card["header"]["title"] == FULL[station_id], (station_id, in_column, card["header"])
+            seen["other"] += 1
+    # the full view has 4 periods x 7 stations in the row; every view has stacked and Recorder charts
+    assert seen["row"] == (28 if "_full" in name else 7)
+    assert seen["other"] == (28 if "_full" in name else 7) + 7
+
+
+@pytest.mark.parametrize("name", sorted(GENERATED))
+def test_g2_label_sits_on_the_other_side_of_g1_and_g3(name):
+    """G2 and G3 labels cannot overlap: G2 is anchored at the left end of its line, G1 and G3 at the right."""
+    checked = 0
+    for card, _ in apex_cards(name):
+        for annotation in card["apex_config"].get("annotations", {}).get("yaxis", []):
+            label = annotation["label"]
+            if label["text"] == "G2":
+                assert label["position"] == "left" and label["textAnchor"] == "start"
+            else:
+                assert "position" not in label
+            checked += 1
+    assert checked
+
+
+def test_italian_wind_tile_has_a_short_name():
+    """The speed tile name fits a phone (390 px): "Velocità", not "Velocità del vento"."""
+    tiles = [c for c, _ in walk(yaml.safe_load(read("wind_downstream_bacchiglione_it.yaml"))) if c.get("type") == "tile"]
+    assert [c["name"] for c in tiles] == ["Velocità", "Vento da"]
