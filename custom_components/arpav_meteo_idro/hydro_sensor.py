@@ -197,7 +197,7 @@ class HydroSensor(ArpavHydroEntity, SensorEntity):
             "source_observed_at": observed_at.isoformat() if observed_at else None,
         }
         if self.entity_description.key == "level":
-            # every sample of the last 24 h (10 minutes apart), for ApexCharts
+            # every sample ARPAV publishes in the last 24 h (usually 10 minutes apart), for ApexCharts
             attributes[ATTR_SAMPLES_24H] = hydro.recent_samples(state.series)
         if self.entity_description.key == "status":
             g1, g2, g3 = reading.thresholds if reading else (None, None, None)
