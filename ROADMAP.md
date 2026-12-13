@@ -99,6 +99,20 @@ Minimum release tier: **Silver**. Published as its own release (decided on
   (`docs/security/exercises/`, 0.16.1); close
   [#18](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/18) once G6 is recorded.
 
+## 0.16.5 – Examples checked on Home Assistant, test and supply-chain hardening (released 2026-12-13)
+
+Minimum release tier: **Silver**. Milestone 0.16.5. Minimum Home Assistant 2026.8.0.
+
+- [x] **Example dashboards:** last 6 hours, vertical scale in metres, English views,
+  wind view, then the fixes from the check on a real Home Assistant (#133, #136,
+  #140, #142, #159).
+- [x] **Home Assistant 2026.12:** tests on `pytest-homeassistant`, `async_remove_device`,
+  minimum 2026.8.0 (#149, #150, #155); no test can be skipped silently (#154).
+- [x] **Bug fixes:** weather requests no longer left pending (#153); station IDs with
+  control characters (#158); two unstable fuzz tests (#157, #158).
+- [x] **orjson 3.13.0 advisories** accepted for test and CI locks only, until
+  2027-03-12 (#156).
+
 ## 0.17.0 – Gold and Platinum (planned for February 2027)
 
 Minimum release tier: **Gold**. Milestone [0.17.0](https://github.com/UMMgl/ha-arpav-meteo-idro/milestone/3).
@@ -129,6 +143,13 @@ hold back the Gold release.
 
 - [ ] **Strict typing (`mypy --strict`) for the whole integration**, Platinum
   ([#7](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/7)).
+- [ ] **Example dashboards, from the 0.16.5 UX check:** raise the width at which the
+  river charts sit side by side (about 1200 px), so short names are not cut below it;
+  the empty space under the Recorder cards; the narrow wind view on wide screens.
+  Each one checked on Home Assistant before the generator changes.
+- [ ] **pip-audit accepted findings:** test the gate logic itself (expiry, version
+  match), cap the expiry at one quarter, reject hidden entries, and drop an entry
+  once a fixed version exists.
 
 ## Research backlog
 

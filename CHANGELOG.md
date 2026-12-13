@@ -1,4 +1,6 @@
 ## [Unreleased]
+### :wrench: Chores
+- **release**: record 0.16.5 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.5 released and the follow-ups of its UX check and of the pip-audit accepted findings
 
 ## [0.16.5] - 2026-12-13
 ### :boom: Breaking Changes
