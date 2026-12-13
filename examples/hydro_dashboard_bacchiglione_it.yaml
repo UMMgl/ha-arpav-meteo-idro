@@ -47,7 +47,7 @@ sections:
       graph_span: 24h
       header:
         show: true
-        title: Ponte Marchese
+        title: P. Marchese
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_marchese_livello_idrometrico
@@ -139,6 +139,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 3.2
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -245,6 +247,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 5.4
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -351,6 +355,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 6.3
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -457,6 +463,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 6.5
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -471,7 +479,7 @@ sections:
       graph_span: 24h
       header:
         show: true
-        title: Padova Voltabarozzo
+        title: Voltabarozzo
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_padova_voltabarozzo_livello_idrometrico
@@ -515,7 +523,7 @@ sections:
       graph_span: 24h
       header:
         show: true
-        title: Ponte San Nicolò
+        title: S. Nicolò
         show_states: true
       series:
       - entity: sensor.bacchiglione_a_ponte_san_nicolo_livello_idrometrico
@@ -651,6 +659,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 7.0
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -764,6 +774,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 3.2
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -870,6 +882,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 5.4
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -976,6 +990,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 6.3
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -1082,6 +1098,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 6.5
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -1276,6 +1294,8 @@ sections:
               style:
                 background: '#ef6c00'
                 color: '#fff'
+              position: left
+              textAnchor: start
           - y: 7.0
             borderColor: '#c62828'
             strokeDashArray: 4
@@ -1354,6 +1374,8 @@ sections:
             style:
               background: '#ef6c00'
               color: '#fff'
+            position: left
+            textAnchor: start
         - y: 3.2
           borderColor: '#c62828'
           strokeDashArray: 4
@@ -1427,6 +1449,8 @@ sections:
             style:
               background: '#ef6c00'
               color: '#fff'
+            position: left
+            textAnchor: start
         - y: 5.4
           borderColor: '#c62828'
           strokeDashArray: 4
@@ -1500,6 +1524,8 @@ sections:
             style:
               background: '#ef6c00'
               color: '#fff'
+            position: left
+            textAnchor: start
         - y: 6.3
           borderColor: '#c62828'
           strokeDashArray: 4
@@ -1573,6 +1599,8 @@ sections:
             style:
               background: '#ef6c00'
               color: '#fff'
+            position: left
+            textAnchor: start
         - y: 6.5
           borderColor: '#c62828'
           strokeDashArray: 4
@@ -1740,6 +1768,8 @@ sections:
             style:
               background: '#ef6c00'
               color: '#fff'
+            position: left
+            textAnchor: start
         - y: 7.0
           borderColor: '#c62828'
           strokeDashArray: 4
