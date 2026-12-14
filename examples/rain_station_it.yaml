@@ -1,0 +1,77 @@
+# Pioggia a una stazione meteo: i totali dell'ultima ora, delle ultime 3 e 24 ore
+# e di oggi, la pioggia di ogni giorno e un avviso quando i dati sono incompleti.
+# È una misura PUNTUALE al pluviometro di una stazione meteo ARPAV, NON la pioggia
+# su un bacino o su un comune. Aggiungi prima la stazione come voce meteo
+# (Impostazioni -> Dispositivi e servizi -> Aggiungi integrazione -> ARPAV Meteo e
+# Idro -> "Località meteo (previsioni e condizioni attuali)").
+#
+# I quattro ID entità qui sotto (e il nome della stazione, Legnaro, Padova) sono
+# esempi: SOSTITUISCILI CON I TUOI. Trovali in Impostazioni -> Dispositivi e
+# servizi -> ARPAV Meteo e Idro -> la tua voce meteo (i nomi sono "Precipitazioni
+# cumulative ultime 1h a <stazione>", "… 3h …", "… 24h …" e "Precipitazioni
+# cumulative oggi a <stazione>"; in un'installazione in inglese "Cumulative
+# precipitation last 1 hour in …", "… last 3 hours …", "… last 24 hours …" e
+# "… today in …"). La versione inglese di questa vista è rain_station.yaml.
+# Un totale è `unknown` quando manca un campione della sua finestra (non viene mai
+# contato come 0): la scheda condizionale in fondo lo segnala. Solo schede integrate.
+# Incollala come nuova vista, come gli altri esempi.
+title: Pioggia alla stazione
+path: pioggia-stazione
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Pioggia alla stazione di Legnaro (Padova)
+        icon: mdi:weather-rainy
+      - type: entities
+        title: Pioggia accumulata alla stazione
+        entities:
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_1h_a_legnaro_padova  # sostituisci con il tuo
+            name: Ultima ora
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_3h_a_legnaro_padova  # sostituisci con il tuo
+            name: Ultime 3 ore
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova  # sostituisci con il tuo
+            name: Ultime 24 ore
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_oggi_a_legnaro_padova  # sostituisci con il tuo
+            name: Oggi (da mezzanotte, ora italiana)
+      # le barre possono sottostimare: i campioni degli ultimi ~20 minuti del giorno escono dopo la mezzanotte
+      - type: statistics-graph
+        title: Pioggia al giorno, ultimi 7 giorni
+        chart_type: bar
+        period: day
+        days_to_show: 7
+        stat_types:
+          - change
+        entities:
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_oggi_a_legnaro_padova  # sostituisci con il tuo
+            name: Pioggia del giorno
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova  # sostituisci con il tuo
+            state: unknown
+        card:
+          type: markdown
+          content: >-
+            **Dati incompleti.** Il totale delle ultime 24 ore non è mostrato
+            perché mancano alcuni campioni (o l'ultimo è troppo vecchio): un
+            campione mancante non viene mai contato come 0 mm. Campioni trovati:
+            {{ state_attr('sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova', 'samples_valid') }}
+            su
+            {{ state_attr('sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova', 'samples_expected') }}
+            (copertura
+            {{ state_attr('sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova', 'coverage') }}).
+            {% if state_attr('sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova', 'partial_sum') is not none %}
+            Pioggia trovata, almeno:
+            {{ state_attr('sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova', 'partial_sum') }} mm.
+            {% endif %}
+      - type: markdown
+        content: >-
+          <small>Pioggia al pluviometro della stazione meteo ARPAV **Legnaro**,
+          una misura puntuale: non è la pioggia sul bacino né sul comune. I totali
+          terminano all'ultimo campione pubblicato, di solito vecchio di 15-25
+          minuti.<br>
+          _Fonte: ARPAV, dati automatici non validati, CC BY 4.0. Non è un
+          servizio di allerta._</small>

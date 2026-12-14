@@ -122,6 +122,200 @@
   trigger variables on to the actions. Its ID depends on the station name; the `confirm_minutes` and 90-minute
   values can be changed. This is not an official warning service: refer to ARPAV
   and Civil Protection.
+* **Rainfall context notification with hysteresis.** A message when the rain
+  measured at a weather station over the last 3 hours reaches a threshold, and
+  one when it has been back low for a while: at most one of each per episode. It
+  is context for reading the river levels, **not a warning**: the value is a
+  point measurement at the station, not the rain over a basin, and the data are
+  automatic and not validated by ARPAV. Thresholds depend on the place: the
+  20 mm to start and 10 mm to stop (half) below are an example to replace. One
+  rule of the [rainfall totals](weather.md#rainfall-totals) matters here: the
+  total is `unknown` when any sample of its window is missing, and `unknown` is
+  **never** a reason to say the episode is over: it only means the station could
+  not be counted for a moment. The example stays in its state until a complete
+  total at or below the lower threshold has lasted 30 minutes.
+
+  Create the helper `input_boolean.rain_context_active` (*Settings → Devices &
+  services → Helpers*): it remembers that a message was sent, also across
+  restarts, so the "back low" message comes only after one.
+
+  ```yaml
+  automation:
+    - alias: Rainfall context at the station
+      mode: queued
+      max: 5
+      trigger_variables:
+        e: sensor.arpa_veneto_weather_cumulative_precipitation_last_3_hours_in_legnaro_padova
+        on_mm: 20
+        off_mm: 10
+      variables:
+        # same values as above: trigger_variables are not visible to the actions
+        e: sensor.arpa_veneto_weather_cumulative_precipitation_last_3_hours_in_legnaro_padova
+        on_mm: 20
+        off_mm: 10
+        # the same two tests as the template triggers, for the run after a start
+        is_high: >-
+          {{ is_number(states(e))
+             and states(e) | float >= on_mm
+             and state_attr(e, 'coverage') == 1
+             and (state_attr(e, 'age_minutes') | int(999)) <= 60 }}
+        is_low: "{{ is_number(states(e)) and states(e) | float <= off_mm }}"
+      triggers:
+        # a template trigger arms only if its template is false when the
+        # automation is attached, and that happens after a start or a reload,
+        # when the total is already a number: these two re-check the state
+        - trigger: homeassistant
+          event: start
+          id: sync
+        - trigger: event
+          event_type: automation_reloaded
+          id: sync
+        - trigger: template
+          id: high
+          value_template: >-
+            {{ is_number(states(e))
+               and states(e) | float >= on_mm
+               and state_attr(e, 'coverage') == 1
+               and (state_attr(e, 'age_minutes') | int(999)) <= 60 }}
+        - trigger: template
+          id: low
+          # unknown or unavailable make the template false: the 30 minutes
+          # start again, a missing value never closes the episode
+          value_template: "{{ is_number(states(e)) and states(e) | float <= off_mm }}"
+          for:
+            minutes: 30
+      actions:
+        - variables:
+            name: "{{ state_attr(e, 'source_name') }}"
+            since: >-
+              {{ as_datetime(state_attr(e, 'window_start')) | as_local
+                 | string | truncate(16, True, '') }}
+            until: >-
+              {{ as_datetime(state_attr(e, 'window_end')) | as_local
+                 | string | truncate(16, True, '') }}
+        - choose:
+            - conditions:
+                - "{{ trigger.id == 'high' or (trigger.id == 'sync' and is_high) }}"
+                - condition: state
+                  entity_id: input_boolean.rain_context_active
+                  state: "off"
+              sequence:
+                - action: input_boolean.turn_on
+                  target:
+                    entity_id: input_boolean.rain_context_active
+                - action: notify.mobile_app_phone
+                  data:
+                    title: "Accumulated rain at the station {{ name }}"
+                    message: >-
+                      {{ states(e) }} mm in 3 hours (from {{ since }} to {{ until }}),
+                      above the {{ on_mm }} mm threshold. Point measurement at the
+                      station, not the rain over the basin. Complete data
+                      (coverage {{ state_attr(e, 'coverage') }}), last sample
+                      {{ state_attr(e, 'age_minutes') }} minutes old; automatic
+                      data, not validated by ARPAV.
+            - conditions:
+                - "{{ trigger.id == 'low' or (trigger.id == 'sync' and is_low) }}"
+                - condition: state
+                  entity_id: input_boolean.rain_context_active
+                  state: "on"
+              sequence:
+                - action: input_boolean.turn_off
+                  target:
+                    entity_id: input_boolean.rain_context_active
+                - action: notify.mobile_app_phone
+                  data:
+                    title: "Accumulated rain at the station {{ name }}"
+                    message: >-
+                      Back to {{ states(e) }} mm in 3 hours (from {{ since }} to
+                      {{ until }}), at or below {{ off_mm }} mm for 30 minutes.
+  ```
+
+  How it avoids false alarms and flickering:
+
+  * The two thresholds are apart (20 and 10 mm), so a total hovering around one
+    value does not send a message each time, and the "back low" trigger also
+    needs 30 minutes (`for`).
+  * `high` needs a number, `coverage` equal to 1 and a last sample no older than
+    60 minutes (the state is already `unknown` after 90). An incomplete window
+    never starts an episode; `partial_sum` is deliberately not used, since it is
+    a lower bound, good to show but not to decide on.
+  * The helper makes the messages alternate: `high` is ignored while it is on and
+    `low` while it is off, so an episode gives one message at the start and one at
+    the end. The `sync` run (Home Assistant start, automation reload) puts the
+    helper right if the total crossed a threshold while the automation was not
+    running (it does not wait the 30 minutes: it only closes an episode that
+    is already low). Not run on a real instance: **to be verified**, as is the
+    case of a start before the station entity exists (then `sync` does nothing
+    and the next crossing is handled normally).
+  * `mode: queued` keeps both messages if the two triggers fire close together;
+    the actions are short. `restart` would cut a message being sent.
+
+  The values are repeated in `variables` for the same reason as in the river
+  example. The entity ID depends on your language and station name (here the
+  English name "Cumulative precipitation last 3 hours in Legnaro, Padova"; in
+  Italian "Precipitazioni cumulative ultime 3h a …"): use yours.
+
+  **Variant without a helper**: a template binary sensor with `delay_on` and
+  `delay_off` holds the state, and an automation reacts to its changes. Put the
+  sensor in your template configuration:
+
+  ```yaml
+  template:
+    - binary_sensor:
+        - name: Rain context active
+          unique_id: rain_context_active
+          delay_on:
+            minutes: 5
+          delay_off:
+            minutes: 30
+          state: >-
+            {% set e = 'sensor.arpa_veneto_weather_cumulative_precipitation_last_3_hours_in_legnaro_padova' %}
+            {% if not is_number(states(e)) %}
+              {# unknown: never a reset, the sensor keeps what it was #}
+              {{ this.state == 'on' }}
+            {% elif states(e) | float >= 20 and state_attr(e, 'coverage') == 1 %}
+              true
+            {% elif states(e) | float <= 10 %}
+              false
+            {% else %}
+              {{ this.state == 'on' }}
+            {% endif %}
+  ```
+
+  ```yaml
+  automation:
+    - alias: Rainfall context at the station (binary sensor)
+      mode: queued
+      triggers:
+        - trigger: state
+          entity_id: binary_sensor.rain_context_active
+          from: ["on", "off"]
+          to: ["on", "off"]
+      actions:
+        - action: notify.mobile_app_phone
+          data:
+            title: Accumulated rain at the station
+            message: >-
+              {% set e = 'sensor.arpa_veneto_weather_cumulative_precipitation_last_3_hours_in_legnaro_padova' %}
+              {% if trigger.to_state.state == 'on' %}
+                {{ states(e) }} mm in 3 hours at the station
+                {{ state_attr(e, 'source_name') }}, from
+                {{ as_datetime(state_attr(e, 'window_start')) | as_local | string | truncate(16, True, '') }} to
+                {{ as_datetime(state_attr(e, 'window_end')) | as_local | string | truncate(16, True, '') }}
+                (point measurement, not the basin),
+                coverage {{ state_attr(e, 'coverage') }}, automatic data not validated by ARPAV.
+              {% else %}
+                The rain at the station {{ state_attr(e, 'source_name') }} is back low.
+              {% endif %}
+  ```
+
+  Differences: no helper to create; `delay_on` (5 minutes here) also delays the
+  start. A template binary sensor restores its last state (on or off) after a
+  restart, but it is then evaluated again and its delays start again, so what
+  Home Assistant does with the notification after a restart in the middle of an
+  episode (a repeated start message, or none) is **to be verified** on an
+  instance; the helper version above re-checks the state with `sync`. This is not an official warning service:
+  refer to ARPAV and Civil Protection.
 * **Moon phase next to the river levels.** Add Home Assistant's built-in
   [Moon integration](https://www.home-assistant.io/integrations/moon/)
   (*Settings → Devices & services → Add integration → Moon*) and put its sensor

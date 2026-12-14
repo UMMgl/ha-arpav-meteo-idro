@@ -45,6 +45,7 @@ diversion at Voltabarozzo and the Cagnola confluence.<br>
 | River dashboard, basic | [`hydro_dashboard_bacchiglione.yaml`](hydro_dashboard_bacchiglione.yaml) | [`…_it.yaml`](hydro_dashboard_bacchiglione_it.yaml) |
 | Map | [`hydro_map_bacchiglione.yaml`](hydro_map_bacchiglione.yaml) | [`…_it.yaml`](hydro_map_bacchiglione_it.yaml) |
 | Schematic | [`hydro_network_bacchiglione.yaml`](hydro_network_bacchiglione.yaml) + [PNG](hydro_network_bacchiglione.png) | same |
+| Rain at a weather station | [`rain_station.yaml`](rain_station.yaml) | [`rain_station_it.yaml`](rain_station_it.yaml) |
 | Wind at Chioggia - Sant'Anna | [`wind_downstream_bacchiglione.yaml`](wind_downstream_bacchiglione.yaml) | [`…_it.yaml`](wind_downstream_bacchiglione_it.yaml) |
 | Helper for the full dashboard | [`helpers_bacchiglione_en.yaml`](helpers_bacchiglione_en.yaml) | [`helpers_bacchiglione.yaml`](helpers_bacchiglione.yaml) |
 
@@ -104,7 +105,7 @@ view with the [generator](#make-them-for-your-river) and edit them.
   pinned or checked by it: install them from HACS, trust their authors, and keep
   them updated. card-mod is used for one layout rule only
   (`#graph-wrapper { min-width: 0; }`, see the details under *River dashboard*).
-* The **map**, the **river network schematic** and the **wind view** use
+* The **map**, the **river network schematic**, the **rain view** and the **wind view** use
   built-in cards only and contain no JavaScript.
 
 ## River dashboard
@@ -192,6 +193,43 @@ To refresh the image after editing the topology, run
 `python examples/generate_hydro_network.py` with Graphviz (`dot`) and the
 DejaVu Sans font installed. Source references for the reaches are included in
 [the profile](../custom_components/arpav_meteo_idro/hydro_topology.py).
+
+## Rain at a weather station
+
+A view with the rain measured at the rain gauge of an ARPAV **weather station**,
+from the rainfall sensors of a *weather* entry of this integration (add **ARPAV
+Meteo e Idro → Weather location**). It has an **entities** card with the totals
+of the last hour, 3 hours, 24 hours and of today, a **statistics-graph** with the
+rain of each of the last 7 days, and a **conditional** card that appears only
+when the 24-hour total is `unknown` (a sample of its window is missing, or the
+last one is too old) and shows how many samples were found and the rain found at
+least (`samples_valid`, `samples_expected`, `coverage`, `partial_sum`).
+It uses built-in cards only: [`rain_station.yaml`](rain_station.yaml) in English
+and [`rain_station_it.yaml`](rain_station_it.yaml) in Italian, with the same
+cards; take the one that matches the language of your entity IDs.
+
+The entity IDs in the file are examples (station Legnaro, Padova): **replace them
+with yours** (Settings → Devices & services → ARPAV Meteo e Idro → your weather
+entry; the names are "Cumulative precipitation last 1 hour in …", "… last 3
+hours …", "… last 24 hours …" and "Cumulative precipitation today in …").
+
+* **It is the rain at one point**, the rain gauge of the station, not the rain
+  over a basin or a municipality: the titles and the notes of the view say so.
+* **The conditional card looks at the state `unknown`**, not at the `coverage`
+  attribute: the built-in conditions compare states, and with the strict rule of
+  the totals `coverage` below 1 is exactly the `unknown` state. It also appears
+  when the last sample is more than 90 minutes old, or when a row is off the
+  5-minute steps, and then `coverage` can be 1 (and `partial_sum` is absent).
+* **The daily chart uses `change`** of the statistics of the today total (rain
+  per day, as bars): that sensor is `total_increasing`, so it has no hourly
+  `max`. The statistics start with the update that gave the sensors their
+  current metadata (see the CHANGELOG, *Before you update*): older days can be
+  empty. **The bars may underestimate**: the samples of the last 20 minutes or
+  so of a day are published after midnight, when today's total is already the
+  new day's (and `unknown` until its first sample), so that rain falls in no
+  day. The rolling totals are `measurement`: chart their `max` or `mean`.
+* The totals are described in [Rainfall totals](../docs/weather.md#rainfall-totals);
+  for a notification with hysteresis see [Automations](../docs/automations.md).
 
 ## Wind at Chioggia - Sant'Anna
 

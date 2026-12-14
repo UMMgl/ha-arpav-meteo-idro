@@ -345,3 +345,51 @@ def test_italian_wind_tile_has_a_short_name():
     """The speed tile name fits a phone (390 px): "Velocità", not "Velocità del vento"."""
     tiles = [c for c, _ in walk(yaml.safe_load(read("wind_downstream_bacchiglione_it.yaml"))) if c.get("type") == "tile"]
     assert [c["name"] for c in tiles] == ["Velocità", "Vento da"]
+
+
+RAIN = {
+    "rain_station.yaml": ("cumulative_precipitation_last_1_hour_in_", "cumulative_precipitation_last_3_hours_in_",
+                          "cumulative_precipitation_last_24_hours_in_", "cumulative_precipitation_today_in_"),
+    "rain_station_it.yaml": ("precipitazioni_cumulative_ultime_1h_a_", "precipitazioni_cumulative_ultime_3h_a_",
+                             "precipitazioni_cumulative_ultime_24h_a_", "precipitazioni_cumulative_oggi_a_"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(RAIN))
+def test_rain_example_structure(name):
+    """The rain view uses built-in cards, the four totals, a daily chart and the incomplete-data card."""
+    text = read(name)
+    view = yaml.safe_load(text)
+    assert view["type"] == "sections" and view["path"] and view["title"]
+    cards = [c for c, _ in walk(view) if "type" in c and c["type"] != "sections"]
+    assert not [c for c in cards if str(c["type"]).startswith("custom:")]
+    assert {c["type"] for c in cards} >= {"heading", "entities", "statistics-graph", "conditional", "markdown"}
+    assert "visibility" not in text
+    entities = [c["entity"] for c, _ in walk(view) if isinstance(c.get("entity"), str)]
+    prefixes = RAIN[name]
+    assert {e.split("sensor.arpa_veneto_weather_")[1].split("legnaro")[0] for e in entities} == set(prefixes)
+    assert all(e.startswith("sensor.") and e.endswith("_legnaro_padova") for e in entities)
+    for line in text.splitlines():
+        if "sensor.arpa_veneto_weather_" in line and "{{" not in line and "{%" not in line:
+            assert "replace with yours" in line or "sostituisci con il tuo" in line
+    graph = next(c for c, _ in walk(view) if c.get("type") == "statistics-graph")
+    assert graph["period"] == "day" and graph["stat_types"] == ["change"]
+    assert graph["entities"][0]["entity"].split("sensor.arpa_veneto_weather_")[1].startswith(prefixes[3])
+    # the notice depends on the 24 hour total being unknown, and reads its coverage attributes
+    conditional = next(c for c, _ in walk(view) if c.get("type") == "conditional")
+    condition = conditional["conditions"][0]
+    assert condition["state"] == "unknown" and prefixes[2] in condition["entity"]
+    for attribute in ("samples_valid", "samples_expected", "coverage", "partial_sum"):
+        assert f"'{attribute}'" in conditional["card"]["content"]
+    # a point measurement, never the basin
+    assert "legnaro" in text.lower()
+
+
+def test_rain_examples_are_consistent_in_both_languages():
+    """Same cards, same order and same entities in English and Italian; no Italian in the English one."""
+    en = yaml.safe_load(read("rain_station.yaml"))
+    it = yaml.safe_load(read("rain_station_it.yaml"))
+    assert [c["type"] for c, _ in walk(en) if "type" in c] == [c["type"] for c, _ in walk(it) if "type" in c]
+    assert len([c for c, _ in walk(en) if "entity" in c]) == len([c for c, _ in walk(it) if "entity" in c])
+    body = "\n".join(line for line in read("rain_station.yaml").splitlines() if not line.startswith("#"))
+    assert not re.search(r"\b(Pioggia|ultim[ei]|oggi|stazione|dati)\b", body)

@@ -76,6 +76,8 @@ Ready to paste, for the Bacchiglione river; the [examples gallery](examples/READ
 </tr>
 </table>
 
+There is also a view with the [rain at a weather station](examples/README.md#rain-at-a-weather-station): totals over 1, 3 and 24 hours and today, rain per day and a notice when data are incomplete (built-in cards only).
+
 ## Rivers
 
 Add the integration and choose **Hydrometric stations**: pick a river (the ones nearest to your home come first) and its stations. Each station becomes a device, read every 5 minutes from the ARPAV open data, and the stations are shown in river order, from upstream to downstream, for 89 stations on 23 ARPAV water bodies.
