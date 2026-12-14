@@ -262,15 +262,17 @@ as "rain on the basin". The entities and the messages of the examples speak of
 - **The 48 hour total is disabled by default** (enable
   `precipitation_cumulative_48h` in *Settings → Devices & services → Entities*)
   and follows the same rules. It needs 48 hours of samples, and the ARPAV
-  series is long enough: it starts at 00:05 solar time (UTC+01:00) of the day
-  before yesterday and the start moves to the next day at 00:00 UTC (01:00 in
-  winter, 02:00 in summer, Italian time), when the last sample is 15-25
-  minutes old. Right after the move the history is at its shortest, **48.67
-  hours** in the readings of 13→14/12/2026 (and the same pattern the night
-  before and on 28/11), so the window has about 40 minutes of margin and is
-  complete all day. This was measured at three moments, not promised by ARPAV:
-  if ARPAV shortens its history the sensor becomes `unknown` and says so with
-  `coverage`. There is no 72 hour total: a single download is never long enough.
+  series was long enough when measured: it starts at 00:05 solar time
+  (UTC+01:00) of the day before yesterday. In the readings of the night
+  13→14/12/2026 the start moved to the next day between 00:55 and 01:00 solar
+  time, that is at 00:00 UTC, and right after it the history was **48.67
+  hours** (about 40 minutes of margin over 48 h). That is **one night**: the
+  night before (06→07/12) the readings stopped at 00:45, before the move, and
+  a reading on 28/11 at 01:05 already showed the new start. That the move
+  happens at 00:00 UTC every night (so at 02:00 Italian time in summer) is an
+  extrapolation, not measured. So the window is expected to be complete, not
+  guaranteed: nothing ARPAV promises. If it shortens its history, or moves the
+  start earlier, the sensor becomes `unknown` and says so with `coverage`. There is no 72 hour total: a single download is never long enough.
 - **Old data is not "the last hours".** When the last sample is more than 90
   minutes old, every total is `unknown`.
 - A METAR report never fills a rainfall sensor.

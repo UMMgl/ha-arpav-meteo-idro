@@ -153,7 +153,23 @@
         e: sensor.arpa_veneto_weather_cumulative_precipitation_last_3_hours_in_legnaro_padova
         on_mm: 20
         off_mm: 10
+        # the same two tests as the template triggers, for the run after a start
+        is_high: >-
+          {{ is_number(states(e))
+             and states(e) | float >= on_mm
+             and state_attr(e, 'coverage') == 1
+             and (state_attr(e, 'age_minutes') | int(999)) <= 60 }}
+        is_low: "{{ is_number(states(e)) and states(e) | float <= off_mm }}"
       triggers:
+        # a template trigger arms only if its template is false when the
+        # automation is attached, and that happens after a start or a reload,
+        # when the total is already a number: these two re-check the state
+        - trigger: homeassistant
+          event: start
+          id: sync
+        - trigger: event
+          event_type: automation_reloaded
+          id: sync
         - trigger: template
           id: high
           value_template: >-
@@ -179,7 +195,7 @@
                  | string | truncate(16, True, '') }}
         - choose:
             - conditions:
-                - "{{ trigger.id == 'high' }}"
+                - "{{ trigger.id == 'high' or (trigger.id == 'sync' and is_high) }}"
                 - condition: state
                   entity_id: input_boolean.rain_context_active
                   state: "off"
@@ -198,7 +214,7 @@
                       {{ state_attr(e, 'age_minutes') }} minutes old; automatic
                       data, not validated by ARPAV.
             - conditions:
-                - "{{ trigger.id == 'low' }}"
+                - "{{ trigger.id == 'low' or (trigger.id == 'sync' and is_low) }}"
                 - condition: state
                   entity_id: input_boolean.rain_context_active
                   state: "on"
@@ -225,7 +241,12 @@
     a lower bound, good to show but not to decide on.
   * The helper makes the messages alternate: `high` is ignored while it is on and
     `low` while it is off, so an episode gives one message at the start and one at
-    the end, also if Home Assistant restarts in the middle.
+    the end. The `sync` run (Home Assistant start, automation reload) puts the
+    helper right if the total crossed a threshold while the automation was not
+    running (it does not wait the 30 minutes: it only closes an episode that
+    is already low). Not run on a real instance: **to be verified**, as is the
+    case of a start before the station entity exists (then `sync` does nothing
+    and the next crossing is handled normally).
   * `mode: queued` keeps both messages if the two triggers fire close together;
     the actions are short. `restart` would cut a message being sent.
 
@@ -278,7 +299,10 @@
               {% set e = 'sensor.arpa_veneto_weather_cumulative_precipitation_last_3_hours_in_legnaro_padova' %}
               {% if trigger.to_state.state == 'on' %}
                 {{ states(e) }} mm in 3 hours at the station
-                {{ state_attr(e, 'source_name') }} (point measurement, not the basin),
+                {{ state_attr(e, 'source_name') }}, from
+                {{ as_datetime(state_attr(e, 'window_start')) | as_local | string | truncate(16, True, '') }} to
+                {{ as_datetime(state_attr(e, 'window_end')) | as_local | string | truncate(16, True, '') }}
+                (point measurement, not the basin),
                 coverage {{ state_attr(e, 'coverage') }}, automatic data not validated by ARPAV.
               {% else %}
                 The rain at the station {{ state_attr(e, 'source_name') }} is back low.
@@ -286,9 +310,11 @@
   ```
 
   Differences: no helper to create; `delay_on` (5 minutes here) also delays the
-  start. The sensor has no memory across a restart (it is rebuilt from the
-  total), so a restart in the middle of an episode can send the start message
-  again; the helper version does not. This is not an official warning service:
+  start. A template binary sensor restores its last state (on or off) after a
+  restart, but it is then evaluated again and its delays start again, so what
+  Home Assistant does with the notification after a restart in the middle of an
+  episode (a repeated start message, or none) is **to be verified** on an
+  instance; the helper version above re-checks the state with `sync`. This is not an official warning service:
   refer to ARPAV and Civil Protection.
 * **Moon phase next to the river levels.** Add Home Assistant's built-in
   [Moon integration](https://www.home-assistant.io/integrations/moon/)

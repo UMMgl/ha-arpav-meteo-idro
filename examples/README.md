@@ -217,13 +217,17 @@ hours …", "… last 24 hours …" and "Cumulative precipitation today in …")
   over a basin or a municipality: the titles and the notes of the view say so.
 * **The conditional card looks at the state `unknown`**, not at the `coverage`
   attribute: the built-in conditions compare states, and with the strict rule of
-  the totals `coverage` below 1 is exactly the `unknown` state (it also appears
-  when the last sample is more than 90 minutes old, and then `coverage` can be 1).
+  the totals `coverage` below 1 is exactly the `unknown` state. It also appears
+  when the last sample is more than 90 minutes old, or when a row is off the
+  5-minute steps, and then `coverage` can be 1 (and `partial_sum` is absent).
 * **The daily chart uses `change`** of the statistics of the today total (rain
   per day, as bars): that sensor is `total_increasing`, so it has no hourly
   `max`. The statistics start with the update that gave the sensors their
   current metadata (see the CHANGELOG, *Before you update*): older days can be
-  empty. The rolling totals are `measurement`: chart their `max` or `mean`.
+  empty. **The bars may underestimate**: the samples of the last 20 minutes or
+  so of a day are published after midnight, when today's total is already the
+  new day's (and `unknown` until its first sample), so that rain falls in no
+  day. The rolling totals are `measurement`: chart their `max` or `mean`.
 * The totals are described in [Rainfall totals](../docs/weather.md#rainfall-totals);
   for a notification with hysteresis see [Automations](../docs/automations.md).
 

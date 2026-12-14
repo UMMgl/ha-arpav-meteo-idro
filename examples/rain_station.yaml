@@ -36,6 +36,7 @@ sections:
             name: Last 24 hours
           - entity: sensor.arpa_veneto_weather_cumulative_precipitation_today_in_legnaro_padova  # replace with yours
             name: Today (from midnight, Italian time)
+      # bars may underestimate: the samples of the last ~20 minutes of a day are published after midnight
       - type: statistics-graph
         title: Rain per day, last 7 days
         chart_type: bar
@@ -62,8 +63,10 @@ sections:
             {{ state_attr('sensor.arpa_veneto_weather_cumulative_precipitation_last_24_hours_in_legnaro_padova', 'samples_expected') }}
             (coverage
             {{ state_attr('sensor.arpa_veneto_weather_cumulative_precipitation_last_24_hours_in_legnaro_padova', 'coverage') }}).
+            {% if state_attr('sensor.arpa_veneto_weather_cumulative_precipitation_last_24_hours_in_legnaro_padova', 'partial_sum') is not none %}
             Rain found, at least:
             {{ state_attr('sensor.arpa_veneto_weather_cumulative_precipitation_last_24_hours_in_legnaro_padova', 'partial_sum') }} mm.
+            {% endif %}
       - type: markdown
         content: >-
           <small>Rain at the rain gauge of the ARPAV weather station **Legnaro**,

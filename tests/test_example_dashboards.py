@@ -370,7 +370,7 @@ def test_rain_example_structure(name):
     assert {e.split("sensor.arpa_veneto_weather_")[1].split("legnaro")[0] for e in entities} == set(prefixes)
     assert all(e.startswith("sensor.") and e.endswith("_legnaro_padova") for e in entities)
     for line in text.splitlines():
-        if "sensor.arpa_veneto_weather_" in line and "{{" not in line:
+        if "sensor.arpa_veneto_weather_" in line and "{{" not in line and "{%" not in line:
             assert "replace with yours" in line or "sostituisci con il tuo" in line
     graph = next(c for c, _ in walk(view) if c.get("type") == "statistics-graph")
     assert graph["period"] == "day" and graph["stat_types"] == ["change"]

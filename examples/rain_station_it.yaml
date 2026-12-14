@@ -28,14 +28,15 @@ sections:
       - type: entities
         title: Pioggia accumulata alla stazione
         entities:
-          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_1h_a_legnaro_padova  # replace with yours
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_1h_a_legnaro_padova  # sostituisci con il tuo
             name: Ultima ora
-          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_3h_a_legnaro_padova  # replace with yours
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_3h_a_legnaro_padova  # sostituisci con il tuo
             name: Ultime 3 ore
-          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova  # replace with yours
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova  # sostituisci con il tuo
             name: Ultime 24 ore
-          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_oggi_a_legnaro_padova  # replace with yours
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_oggi_a_legnaro_padova  # sostituisci con il tuo
             name: Oggi (da mezzanotte, ora italiana)
+      # le barre possono sottostimare: i campioni degli ultimi ~20 minuti del giorno escono dopo la mezzanotte
       - type: statistics-graph
         title: Pioggia al giorno, ultimi 7 giorni
         chart_type: bar
@@ -44,12 +45,12 @@ sections:
         stat_types:
           - change
         entities:
-          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_oggi_a_legnaro_padova  # replace with yours
+          - entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_oggi_a_legnaro_padova  # sostituisci con il tuo
             name: Pioggia del giorno
       - type: conditional
         conditions:
           - condition: state
-            entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova  # replace with yours
+            entity: sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova  # sostituisci con il tuo
             state: unknown
         card:
           type: markdown
@@ -62,8 +63,10 @@ sections:
             {{ state_attr('sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova', 'samples_expected') }}
             (copertura
             {{ state_attr('sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova', 'coverage') }}).
+            {% if state_attr('sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova', 'partial_sum') is not none %}
             Pioggia trovata, almeno:
             {{ state_attr('sensor.arpa_veneto_weather_precipitazioni_cumulative_ultime_24h_a_legnaro_padova', 'partial_sum') }} mm.
+            {% endif %}
       - type: markdown
         content: >-
           <small>Pioggia al pluviometro della stazione meteo ARPAV **Legnaro**,
