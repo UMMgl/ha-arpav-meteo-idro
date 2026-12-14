@@ -46,7 +46,7 @@ ARPAV_FORMAT = "%Y-%m-%dT%H:%M:%S"
 STEP = timedelta(minutes=5)
 """Expected interval between two PREC samples: what a window counts on."""
 
-WINDOW_HOURS = (1, 3, 6, 12, 24)
+WINDOW_HOURS = (1, 3, 6, 12, 24, 48)
 TODAY = "today"
 
 STALE_MINUTES = 90
@@ -72,8 +72,8 @@ The heaviest rain ever recorded is a few tens of mm in 5 minutes. The cap also
 keeps every sum finite: values near the largest float would overflow.
 """
 
-MAX_WINDOW_SAMPLES = 25 * 12
-"""The longest window, today on the day of 25 hours: a defence in depth."""
+MAX_WINDOW_SAMPLES = 48 * 12
+"""The longest window, the 48 hours one: a defence in depth."""
 
 
 def sample_value(valore: object) -> float | None:
@@ -164,7 +164,7 @@ class RainSummary:
     """Rain of the last sample in mm/h, or None when that sample is missing."""
 
     windows: dict[str, RainWindow] = field(default_factory=dict)
-    """Keyed ``"1h"``, ``"3h"``, ``"6h"``, ``"12h"``, ``"24h"`` and ``"today"``."""
+    """Keyed ``"1h"``, ``"3h"``, ``"6h"``, ``"12h"``, ``"24h"``, ``"48h"`` and ``"today"``."""
 
 
 def _samples(rows: Iterable[object]) -> dict[datetime, float | None]:
@@ -223,7 +223,7 @@ def _window(samples: Mapping[datetime, float | None], start: datetime, end: date
 
 
 def precipitation_windows(rows: Iterable[object], now: datetime) -> RainSummary:
-    """Return the rain of the 1, 3, 6, 12 and 24 hour windows and of today.
+    """Return the rain of the 1, 3, 6, 12, 24 and 48 hour windows and of today.
 
     ``rows`` are the PREC rows of the station (``dataora``, ``valore``); ``now``
     is an aware datetime, used for the age of the data and for today's midnight.
