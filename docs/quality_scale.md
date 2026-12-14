@@ -82,10 +82,12 @@ municipality redacted), docs-data-update, docs-examples (`examples/`),
 docs-known-limitations, docs-supported-functions, docs-troubleshooting, docs-use-cases,
 entity-category, entity-device-class, entity-disabled-by-default (Observed at and Level
 change, new installations only), entity-translations, exception-translations,
-icon-translations, stale-devices (devices of deselected stations are removed when the entry
+icon-translations, reconfiguration-flow (a weather entry changes municipality, zone or station; a hydrometric
+entry changes river; the entities of a weather entry keep their entity IDs),
+stale-devices (devices of deselected stations are removed when the entry
 reloads, and can be deleted by hand). ➖ discovery, discovery-update-info,
 docs-supported-devices, dynamic-devices.
-To do: reconfiguration-flow (weather entries can be reconfigured; hydrometric entries follow), repair-issues (e.g. a station that stops publishing).
+To do: repair-issues (e.g. a station that stops publishing).
 
 ## Platinum
 

@@ -73,9 +73,7 @@ rules:
   entity-translations: done
   exception-translations: done
   icon-translations: done
-  reconfiguration-flow:
-    status: todo
-    comment: weather entries can be reconfigured (municipality, zone, station); hydrometric entries (change of river) follow, then this rule becomes done
+  reconfiguration-flow: done
   repair-issues: todo
   stale-devices: done
 

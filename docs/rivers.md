@@ -3,7 +3,7 @@
 
 [← Back to the README](../README.md)
 
-**Contents:** [Setup and station order](#setup-and-station-order) · [Sensors](#sensors) · [Attributes](#attributes) · [The 24-hour sample attribute](#the-24-hour-sample-attribute) · [Completing the level history](#completing-the-level-history) · [Options](#options) · [Data updates](#data-updates)
+**Contents:** [Setup and station order](#setup-and-station-order) · [Sensors](#sensors) · [Attributes](#attributes) · [The 24-hour sample attribute](#the-24-hour-sample-attribute) · [Completing the level history](#completing-the-level-history) · [Reconfigure](#reconfigure) · [Options](#options) · [Data updates](#data-updates)
 
 ## Setup and station order
 
@@ -104,6 +104,16 @@ are written into the **statistics of the Water level sensor** of each station.
 Missing hours are filled when ARPAV provides a complete set of observations.
 Existing rows are preserved. Only hours ending at least an hour earlier are
 eligible. Automatic recovery can be disabled in the options.
+
+## Reconfigure
+
+To move an entry to **another river** without deleting it, open *Settings → Devices & services → ARPAV Meteo e Idro*, use the **⋮** menu of the entry and choose **Reconfigure**: pick the river (the current one is preselected), then its stations (the ones in use stay selected when the river does not change).
+
+- **The entities of the previous river are replaced.** The stations of the new river get their own devices and entities; the devices of the stations that are no longer selected are removed when the entry reloads, with their entities and their entity IDs. Dashboards and automations that used them must be updated. The long-term statistics already recorded for those entities (the statistic ID is the entity ID) stay in the database without an entity; you can remove them in *Developer tools → Statistics*.
+- **What is kept:** the trend threshold, the staleness limit and the history completion setting. The axis ceilings of stations that are no longer selected are dropped; those of stations that stay selected are kept.
+- The title becomes "*river* (ARPAV)". A river that another entry already uses is refused (*already configured*), and at least one station must be selected.
+- Choosing the same river and other stations works like the options, except for one thing: a selected station that is no longer in the ARPAV registry is not offered in the list, so it is dropped (with its device) when you confirm. If the ARPAV registry cannot be read, the reconfiguration stops with *Unable to connect* and nothing changes.
+- A weather location is reconfigured differently: [Reconfigure](weather.md#reconfigure).
 
 ## Options
 

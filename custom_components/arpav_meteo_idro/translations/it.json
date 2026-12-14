@@ -66,6 +66,20 @@
                 "data": {
                     "station_id": "Stazione Meteo"
                 }
+            },
+            "hydro_reconfigure": {
+                "title": "Riconfigura la voce idrometrica",
+                "description": "Scegli il fiume o corpo idrico di questa voce (ora: {river}). I fiumi più vicini alla posizione di casa vengono per primi. **Le entità del fiume precedente vengono sostituite da quelle delle stazioni che sceglierai al passo successivo**: dashboard e automazioni che usano le vecchie entità andranno aggiornate. Le statistiche già registrate per le entità del fiume precedente restano nel database, non più collegate a un'entità. Scegliendo lo stesso fiume puoi solo cambiarne le stazioni.",
+                "data": {
+                    "river": "Fiume"
+                }
+            },
+            "hydro_reconfigure_stations": {
+                "title": "Stazioni del {river}",
+                "description": "Seleziona le stazioni della voce. Quelle già in uso restano selezionate se il fiume non cambia; i dispositivi delle stazioni non più selezionate vengono rimossi. Soglia di tendenza, limite del dato vecchio e recupero dello storico restano invariati. Una stazione selezionata che non è più nell'anagrafe ARPAV non viene più proposta e viene tolta alla conferma.\n\nStazioni: {stations}",
+                "data": {
+                    "stations": "Stazioni"
+                }
             }
         },
         "error": {
@@ -79,7 +93,7 @@
             "cannot_connect": "Impossibile leggere l'anagrafica stazioni ARPAV. Riprova più tardi.",
             "already_configured": "Questa località meteo (zona e stazione) o questo fiume è già configurato.",
             "reconfigure_successful": "La voce è stata riconfigurata e ora si ricarica; le entità mantengono i loro entity ID.",
-            "reconfigure_not_supported": "Le voci idrometriche non si possono ancora riconfigurare."
+            "reconfigure_successful_hydro": "La voce ora segue il nuovo fiume. Le sue entità e i suoi dispositivi sono sostituiti; quelli del fiume precedente vengono rimossi e le loro statistiche a lungo termine restano nel database senza entità."
         }
     },
     "options": {

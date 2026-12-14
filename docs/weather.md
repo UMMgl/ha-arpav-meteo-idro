@@ -39,7 +39,7 @@ To move a location to another municipality, forecast zone or weather station wit
 - **Sky brightness archive.** Its statistics are kept per brightness station, not per entity: after a change of station a new series may start, and the old one stays in the database.
 - **Check the METAR aerodrome.** The aerodromes in the options are listed by distance from the station: after changing the station the one you chose may no longer be the nearest.
 - **One station, one location.** A station can belong to one location only: the setup and the reconfiguration refuse a station that another location already uses (`station_in_use`), and a combination of zone and station that already exists is refused as well. Locations created before this rule that already share a station are left as they are: such a location can still change its municipality or zone, but cannot move to a station that another location uses.
-- **Hydrometric entries** cannot be reconfigured yet.
+- **Hydrometric entries** are reconfigured differently: they change river (see [Reconfigure](rivers.md#reconfigure)).
 - If ARPAV cannot be reached, the reconfiguration stops with *Unable to connect* and nothing changes.
 
 ## Preferences

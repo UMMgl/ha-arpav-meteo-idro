@@ -68,6 +68,20 @@
                 "data": {
                     "station_id": "Weather Station"
                 }
+            },
+            "hydro_reconfigure": {
+                "title": "Reconfigure the hydrometric entry",
+                "description": "Choose the river or water body of this entry (now: {river}). The rivers nearest to your home location come first. **The entities of the previous river are replaced by those of the stations you select next**: dashboards and automations that use the old entities will need updating. The statistics already recorded for the entities of the previous river stay in the database, no longer linked to an entity. Choosing the same river only lets you change its stations.",
+                "data": {
+                    "river": "River"
+                }
+            },
+            "hydro_reconfigure_stations": {
+                "title": "Stations of {river}",
+                "description": "Select the stations of the entry. The stations already in use stay selected when the river does not change; the devices of the stations that are no longer selected are removed. The trend threshold, the staleness limit and the history completion setting are kept. A selected station that is no longer in the ARPAV registry is not offered and is dropped when you confirm.\n\nStations: {stations}",
+                "data": {
+                    "stations": "Stations"
+                }
             }
         },
         "error": {
@@ -81,7 +95,7 @@
             "cannot_connect": "Unable to read the ARPAV station registry. Try again later.",
             "already_configured": "This weather location (zone and station) or this river is already configured.",
             "reconfigure_successful": "The entry was reconfigured. It reloads now; the entities keep their entity IDs.",
-            "reconfigure_not_supported": "Hydrometric entries cannot be reconfigured yet."
+            "reconfigure_successful_hydro": "The entry now follows the new river. Its entities and devices are replaced; those of the previous river are removed, and their long-term statistics stay in the database without an entity."
         }
     },
     "options": {
