@@ -44,8 +44,9 @@ versioned in `pyproject.toml`, so the check needs no network access and runs in
 the same Release workflow job that passes the tier to the Tests workflow.
 
 After each stable release, the first pull request adds the entry for that version
-(for example `"0.16.0" = "silver"`). Raising `release_tier` to `gold` is part
-of the 0.17.0 preparation; lowering it is rejected by the check.
+(for example `"0.16.0" = "silver"`). `release_tier` is `gold` since the
+0.17.0 preparation ([#127](https://github.com/UMMgl/ha-arpav-meteo-idro/issues/127)), so every stable tag from
+then on needs every Gold rule done or exempt; lowering it is rejected by the check.
 
 ## Bronze (enforced in pull request CI)
 
