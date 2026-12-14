@@ -93,6 +93,8 @@ Each station is a device with these sensors:
 
 Levels are relative to the **local hydrometric zero** of each station, so two stations cannot be compared, and a negative level is a real value. The levels and thresholds are automatic ARPAV data, not previously validated: this is not an official warning service, refer to ARPAV and Civil Protection.
 
+You can change the river of an entry later (*⋮ → Reconfigure*) without deleting it: the entities of the previous river are replaced, and their old statistics stay in the database without an entity.
+
 **More:** [station order and its sources, every attribute, the 24-hour samples, history completion, options and update timing](docs/rivers.md).
 
 ## Weather
@@ -101,6 +103,7 @@ Add the integration and choose **Weather location**: pick your municipality (it 
 
 - **Sky condition, day and night.** ARPAV stations do not report it, so the integration computes it from the solar radiation by day and the night sky brightness by night, or takes it from a METAR or the forecast: you choose the source in the options.
 - **METAR.** Optionally pick a nearby aerodrome (listed by distance) to get the cloud cover and to fill in what the station does not measure, typically visibility and pressure.
+- **Change it later.** *Settings → Devices & services → ARPAV Meteo e Idro → ⋮ → Reconfigure* lets you pick another municipality, zone or station without deleting the location: the entities keep their entity IDs, so dashboards and automations keep working. A station can belong to one location only.
 - **Where each value comes from.** Every entity says whether a value is measured by the station, by the aerodrome or comes from the forecast (`source` attributes).
 
 **More:** [setup fields, options, how the condition is computed, METAR, data provenance, the sky brightness archive and the raw data](docs/weather.md).
@@ -152,6 +155,25 @@ rejected with an error.
   icon from the central brands site, where this integration is not listed;
   Home Assistant 2026.11 and its Marketplace fix this. The integration page and
   the device pages show the local icon.
+* *A Repairs issue says a station stopped publishing*: the newest valid water
+  level kept for the station is older than 72 hours, or there is none at all
+  (a defective file, with no level series or only unavailable values, is judged
+  on the last valid sample kept: it raises nothing while that is recent). It is
+  never raised while ARPAV is unreachable, and it disappears by itself when a
+  recent value is published. If the station is out of service for good, use
+  **Submit** in the repair to remove it from the entry (this is not possible for
+  the only station of an entry: delete the entry instead); otherwise ignore it.
+* *A Repairs issue says a station is no longer in the ARPAV registry*: the
+  registry of hydrometric stations is read once a day and the selected station
+  is missing from it although other stations of the river are listed. The
+  station may have been renamed or decommissioned: remove it from the entry
+  with the repair, or ignore the issue; it disappears when the station is listed
+  again. A registry that cannot be read never raises it.
+* *A Repairs issue says a weather station stopped publishing*: the station
+  returned no observation, or its newest observation is more than 24 hours old.
+  It is never raised for a network error. It cannot be fixed from the Repairs
+  page: choose another station with **Reconfigure**, delete the entry, or ignore
+  the issue, which disappears when the station publishes again.
 * *A removed station still has a device*: devices of deselected stations are
   removed when the entry reloads; otherwise delete the device from its page.
 * To report a problem, download the **diagnostics** of the entry (**Settings →

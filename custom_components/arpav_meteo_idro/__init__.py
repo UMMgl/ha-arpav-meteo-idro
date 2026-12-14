@@ -7,7 +7,7 @@ from datetime import timedelta
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers import device_registry as dr
@@ -25,6 +25,12 @@ from .const import (
 )
 from .hydro_coordinator import HydroCoordinator
 from .hydro_statistics import async_import_hydro_history
+from .repairs import (
+    async_delete_entry_issues,
+    async_evaluate_weather,
+    async_setup_hydro_repairs,
+    async_setup_weather_repairs,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -82,9 +88,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry,
         update_interval,
     )
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except ConfigEntryNotReady:
+        # a station that publishes nothing never gets past the first refresh:
+        # say so in Repairs while Home Assistant retries the setup
+        async_evaluate_weather(hass, entry, coordinator)
+        raise
 
     entry.runtime_data = ArpavRuntimeData(coordinator)
+    async_setup_weather_repairs(hass, entry, coordinator)
 
     # Reload when the options change
     entry.async_on_unload(entry.add_update_listener(options_update_listener))
@@ -109,6 +122,7 @@ async def _async_setup_hydro_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
 
     await hass.config_entries.async_forward_entry_setups(entry, HYDRO_PLATFORMS)
     _async_remove_stale_hydro_devices(hass, entry, coordinator)
+    async_setup_hydro_repairs(hass, entry, coordinator)
 
     if entry.options.get(CONF_HYDRO_ARCHIVE, True):
         _async_schedule_hydro_archive(hass, entry, coordinator)
@@ -203,6 +217,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
     """Unload ARPA Veneto Weather config entry."""
     # the listeners registered with async_on_unload are removed by Home Assistant
     return await hass.config_entries.async_unload_platforms(entry, _platforms(entry))
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Delete the Repairs issues of an entry that is being removed."""
+    async_delete_entry_issues(hass, entry)
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
