@@ -14,6 +14,7 @@ import pytest
 pytest.importorskip("fcntl")  # Home Assistant tests need a POSIX system
 pytest.importorskip("pytest_homeassistant")
 
+from homeassistant.config_entries import ConfigEntryState  # noqa: E402
 from homeassistant.data_entry_flow import FlowResultType  # noqa: E402
 from homeassistant.helpers import issue_registry as ir  # noqa: E402
 from homeassistant.setup import async_setup_component  # noqa: E402
@@ -21,13 +22,21 @@ from homeassistant.util import dt as dt_util  # noqa: E402
 from pytest_homeassistant.common import async_fire_time_changed  # noqa: E402
 
 from custom_components.arpav_meteo_idro import hydro, hydro_coordinator, repairs  # noqa: E402
+from custom_components.arpav_meteo_idro.provenance import Provenance  # noqa: E402
 from custom_components.arpav_meteo_idro.const import (  # noqa: E402
     CONF_HYDRO_AXIS_CEILING,
     CONF_HYDRO_STATIONS,
     DOMAIN,
 )
 
+from .helpers import load_json  # noqa: E402
 from .test_hydro_ha import NOW, REGISTRY, STATIONS, _entry  # noqa: E402
+from .test_weather_entry import (  # noqa: E402
+    _arpav_now,
+    _shifted,
+    api,  # noqa: F401  the fixture serving the ARPAV and METAR payloads
+)
+from .test_weather_entry import _entry as _weather_entry  # noqa: E402
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 FILES = {name: (FIXTURES / name).read_bytes() for name in ("0287.xml", "0333.xml", "0334.xml")}
@@ -449,6 +458,193 @@ async def test_fix_flow_through_the_repairs_api(enable_custom_integrations, hass
 
     assert [m["id"] for m in entry.options[CONF_HYDRO_STATIONS]] == ["333", "287"]
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+# --------------------------------------------------------------------------
+# weather station
+# --------------------------------------------------------------------------
+
+WEATHER_ROUTE = "meteo_meteogrammi_tabella"
+
+
+def _weather_issue(hass, entry):
+    return ir.async_get(hass).async_get_issue(DOMAIN, repairs.weather_issue_id(entry.entry_id))
+
+
+async def _weather_setup(hass):
+    entry = _weather_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def _weather_refresh(hass, entry):
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+
+async def test_weather_issue_when_the_station_has_no_data(enable_custom_integrations, hass, api):  # noqa: F811
+    """A station answering without rows raises the issue, which is deleted when the data return."""
+    entry = await _weather_setup(hass)
+    healthy = api.routes[WEATHER_ROUTE]
+    assert _weather_issue(hass, entry) is None
+
+    api.routes[WEATHER_ROUTE] = {"data": []}
+    await _weather_refresh(hass, entry)
+    issue = _weather_issue(hass, entry)
+    assert issue is not None
+    assert issue.is_fixable is False
+    assert issue.severity is ir.IssueSeverity.WARNING
+    assert issue.translation_key == repairs.ISSUE_WEATHER_SILENT
+    assert issue.translation_placeholders == {"station": "Legnaro"}
+
+    api.routes[WEATHER_ROUTE] = healthy
+    await _weather_refresh(hass, entry)
+    assert entry.runtime_data.coordinator.last_update_success is True
+    assert _weather_issue(hass, entry) is None
+
+
+async def test_weather_issue_when_the_newest_row_is_old(enable_custom_integrations, hass, api):  # noqa: F811
+    """Rows older than 24 hours raise the issue; recent ones delete it."""
+    entry = await _weather_setup(hass)
+    payload = load_json("arpav_meteogrammi_tabella.json")
+
+    api.routes[WEATHER_ROUTE] = _shifted(payload, "dataora", _arpav_now() - timedelta(hours=25))
+    await _weather_refresh(hass, entry)
+    assert entry.runtime_data.coordinator.last_update_success is True
+    assert _weather_issue(hass, entry) is not None
+
+    # just inside the limit: no issue
+    api.routes[WEATHER_ROUTE] = _shifted(payload, "dataora", _arpav_now() - timedelta(hours=23))
+    await _weather_refresh(hass, entry)
+    assert _weather_issue(hass, entry) is None
+
+
+async def test_weather_issue_is_not_raised_by_network_errors(enable_custom_integrations, hass, api):  # noqa: F811
+    """A failing network says nothing about the station, and a standing issue is kept."""
+    entry = await _weather_setup(hass)
+    coordinator = entry.runtime_data.coordinator
+    healthy = api.routes[WEATHER_ROUTE]
+
+    api.routes[WEATHER_ROUTE] = aiohttp.ClientError("down")
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is False
+    assert _weather_issue(hass, entry) is None
+
+    # Home Assistant notifies the listeners when the outcome changes: recover first
+    coordinator._weather_backoff.record_success()
+    api.routes[WEATHER_ROUTE] = healthy
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is True
+    api.routes[WEATHER_ROUTE] = {"data": []}
+    await _weather_refresh(hass, entry)
+    assert _weather_issue(hass, entry) is not None
+
+    coordinator._weather_backoff.record_success()
+    api.routes[WEATHER_ROUTE] = aiohttp.ClientError("down")
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is False
+    assert _weather_issue(hass, entry) is not None
+
+    coordinator._weather_backoff.record_success()
+    api.routes[WEATHER_ROUTE] = healthy
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is True
+    assert _weather_issue(hass, entry) is None
+
+
+async def test_weather_issue_after_a_network_error_without_a_success_in_between(
+    enable_custom_integrations, hass, api,  # noqa: F811
+):
+    """Home Assistant does not notify consecutive failures: the periodic evaluation still raises the issue."""
+    entry = await _weather_setup(hass)
+    coordinator = entry.runtime_data.coordinator
+    healthy = api.routes[WEATHER_ROUTE]
+
+    api.routes[WEATHER_ROUTE] = aiohttp.ClientError("down")
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is False
+    assert _weather_issue(hass, entry) is None
+
+    # the station now answers, but without rows; no success happened in between
+    api.routes[WEATHER_ROUTE] = {"data": []}
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is False
+    assert coordinator.last_exception.translation_key == "no_station_data"
+
+    async_fire_time_changed(hass, dt_util.utcnow() + repairs.WEATHER_REEVALUATE_INTERVAL + timedelta(seconds=1))
+    await hass.async_block_till_done()
+    assert _weather_issue(hass, entry) is not None
+
+    # the failures put the update in back-off: let the recovery through
+    coordinator._weather_backoff.record_success()
+    api.routes[WEATHER_ROUTE] = healthy
+    await _weather_refresh(hass, entry)
+    assert coordinator.last_update_success is True
+    assert _weather_issue(hass, entry) is None
+
+    # unloading cancels the timer: nothing evaluates a stopped entry
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    api.routes[WEATHER_ROUTE] = {"data": []}
+    async_fire_time_changed(hass, dt_util.utcnow() + 2 * repairs.WEATHER_REEVALUATE_INTERVAL)
+    await hass.async_block_till_done()
+    assert _weather_issue(hass, entry) is None
+
+
+async def test_weather_issue_while_the_first_setup_is_retried(enable_custom_integrations, hass, api):  # noqa: F811
+    """A silent station never gets past the first refresh: the issue is there while Home Assistant retries."""
+    api.routes[WEATHER_ROUTE] = {"data": []}
+    entry = _weather_entry()
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert _weather_issue(hass, entry) is not None
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _weather_issue(hass, entry) is None
+
+
+async def test_no_weather_issue_when_the_first_setup_fails_on_the_network(
+    enable_custom_integrations, hass, api,  # noqa: F811
+):
+    """An unreachable server at startup is not a station problem."""
+    api.routes[WEATHER_ROUTE] = aiohttp.ClientError("down")
+    entry = _weather_entry()
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert _weather_issue(hass, entry) is None
+
+
+async def test_weather_issue_goes_with_the_entry(enable_custom_integrations, hass, api):  # noqa: F811
+    """Removing the entry deletes its issue."""
+    entry = await _weather_setup(hass)
+    api.routes[WEATHER_ROUTE] = {"data": []}
+    await _weather_refresh(hass, entry)
+    assert _weather_issue(hass, entry) is not None
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _issues(hass) == set()
+
+
+def test_newest_observation_only_counts_the_station_rows():
+    """Only station observations with a timezone count; the other sources and bad stamps are ignored."""
+    station = Provenance(source="station", observed_at="2026-11-28T10:00:00+01:00")
+    older = Provenance(source="station", observed_at="2026-11-28T09:00:00+01:00")
+    assert repairs._newest_observation({"sources": {"a": older, "b": station}}).hour == 10
+    ignored = {
+        "metar": Provenance(source="metar", observed_at="2026-11-29T10:00:00+01:00"),
+        "none": Provenance(source="station"),
+        "naive": Provenance(source="station", observed_at="2026-11-29T10:00:00"),
+        "garbage": Provenance(source="station", observed_at="yesterday"),
+    }
+    assert repairs._newest_observation({"sources": ignored}) is None
+    assert repairs._newest_observation({"sources": {**ignored, "ok": station}}).hour == 10
+    assert repairs._newest_observation({}) is None
+    assert repairs._newest_observation(None) is None
 
 
 def test_registry_check_times_are_spread_and_stable():

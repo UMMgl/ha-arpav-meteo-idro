@@ -84,10 +84,9 @@ entity-category, entity-device-class, entity-disabled-by-default (Observed at an
 change, new installations only), entity-translations, exception-translations,
 icon-translations, reconfiguration-flow (a weather entry changes municipality, zone or station; a hydrometric
 entry changes river; the entities of a weather entry keep their entity IDs),
-stale-devices (devices of deselected stations are removed when the entry
+repair-issues (Repairs issues for a hydrometric station that stops publishing or leaves the ARPAV registry, fixable by removing it from the entry, and for a weather station that stops publishing), stale-devices (devices of deselected stations are removed when the entry
 reloads, and can be deleted by hand). ➖ discovery, discovery-update-info,
 docs-supported-devices, dynamic-devices.
-To do: repair-issues (the hydrometric stations raise Repairs issues; the weather station is the remaining part).
 
 ## Platinum
 
