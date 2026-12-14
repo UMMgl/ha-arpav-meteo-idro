@@ -73,7 +73,7 @@ rules:
   entity-translations: done
   exception-translations: done
   icon-translations: done
-  reconfiguration-flow: todo
+  reconfiguration-flow: done
   repair-issues:
     status: todo
     comment: hydrometric stations are done (silent station, station left the registry); the weather station is the next package
