@@ -13,14 +13,15 @@ from . import metar
 from .backoff import BackoffState, request_slot
 from .http_limits import ARPAV_API_ORIGINS, get_within_origins, read_json_limited
 from .hydro import haversine  # also re-exported: config_flow and the tests import it from here
-from .provenance import Provenance
+from .provenance import KIND_DERIVED, KIND_FORECAST, KIND_MEASURED, Provenance
+from .rain import precipitation_windows, sample_value
 from .thresholds import DayThresholds, NightThresholds
 
 from astral import LocationInfo
 from astral.sun import sun, elevation
 from astral.moon import phase
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone, timedelta, UTC
+from datetime import datetime, timedelta, UTC
 from math import radians, cos, sin
 
 
@@ -131,6 +132,7 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
                     source=const.SOURCE_AIR_QUALITY_STATION,
                     name=latest.get("STAZIONE"),
                     observed_at=_arpav_isoformat(latest.get("DATA")),
+                    kind=KIND_MEASURED,
                 )
 
         # additional observations, for what the chosen station does not provide
@@ -145,6 +147,7 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
                 source=const.SOURCE_FORECAST,
                 name=self.zone_name,
                 observed_at=nearest_forecast["datetime"].isoformat(),
+                kind=KIND_FORECAST,
             )
 
         day_cfg = DayThresholds()
@@ -281,6 +284,7 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
                     source=const.SOURCE_STATION,
                     name=entry.get("nome_stazione"),
                     observed_at=observed_at,
+                    kind=KIND_MEASURED,
                 )
 
         if not sources:
@@ -291,65 +295,15 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
                 translation_domain=DOMAIN, translation_key="no_station_data",
                 translation_placeholders={"station": str(station_id)})
 
-        # prepare additional precipitation metrics
-        # given that
-        # - the original data point is the cumulated precipitation over 5 minutes
-        # - "dataora" is a timestamp based on +0100 tz offset
-        #
-        # get current prec from last data point, then convert it from mm every 5 minutes to mm/h
-        # cumulate for the last hour
-        # cumulate today (from midnight)
+        # rainfall totals: rain.py never raises on the content of the rows, and
+        # whatever goes wrong there must not take the other observations down (#47)
         if precipitation_data:
-            precipitation_data.sort(key=lambda x: x["dataora"], reverse=True)
-            latest_prec = float(precipitation_data[0]["valore"])
-            precipitation_hourly = round(latest_prec * 12, 2)  # mm/h for latest data point
-            # cumulative 1h and 24h, but lokking at the dataora timestamp, not just counting 12 or 288 points
-            # this is to handle possible missing data points
-
-            now = datetime.now(UTC).astimezone(timezone(timedelta(hours=1)))
-            one_hour_ago = now - timedelta(hours=1)
-
-            precipitation_cumulative_1h = _cumulate_since(precipitation_data, one_hour_ago)
-
-            precipitation_cumulative_24h = _cumulate_since(
-                precipitation_data, now - timedelta(hours=24))
-
-            # let's also add cumulative 3h, 6h and 12h
-            precipitation_cumulative_3h = _cumulate_since(
-                precipitation_data, now - timedelta(hours=3))
-
-            precipitation_cumulative_6h = _cumulate_since(
-                precipitation_data, now - timedelta(hours=6))
-            precipitation_cumulative_12h = _cumulate_since(
-                precipitation_data, now - timedelta(hours=12))
-
-            # cumulative today (from midnight)
-            # Europe/Rome midnight
-            midnight = datetime.now().astimezone(ROME_TZ)
-            midnight = midnight.replace(hour=0, minute=0, second=0, microsecond=0)
-
-            precipitation_cumulative_today = _cumulate_since(precipitation_data, midnight)
-
-            # Add these computed metrics to the extracted_data dictionary
-            computed = {
-                "precipitation_hourly": precipitation_hourly,
-                "precipitation_cumulative_today": precipitation_cumulative_today,
-                "precipitation_cumulative_1h": precipitation_cumulative_1h,
-                "precipitation_cumulative_3h": precipitation_cumulative_3h,
-                "precipitation_cumulative_6h": precipitation_cumulative_6h,
-                "precipitation_cumulative_12h": precipitation_cumulative_12h,
-                "precipitation_cumulative_24h": precipitation_cumulative_24h,
-            }
-            extracted_data.update(computed)
-
-            # they are aggregates of the station data points, up to the latest one
-            observed_at = _arpav_isoformat(precipitation_data[0].get("dataora"))
-            for key in computed:
-                sources[key] = Provenance(
-                    source=const.SOURCE_STATION,
-                    name=extracted_data.get("station_name"),
-                    observed_at=observed_at,
-                )
+            try:
+                _add_precipitation_windows(extracted_data, sources, precipitation_data,
+                                           dt_util.utcnow())
+            except Exception:
+                _LOGGER.debug("Rainfall windows of station %s not computed", station_id,
+                              exc_info=True)
 
         # the bulletin drops the half-day that has already elapsed, so the only
         # source left for the extremes of the current day is the station itself
@@ -427,8 +381,9 @@ class ArpaVenetoDataUpdateCoordinator(DataUpdateCoordinator):
 
             provenance = (sources or {}).get(key)
             if provenance is not None:
-                # the deciding value may well come from an additional source
-                return replace(provenance, rule=rule)
+                # the deciding value may well come from an additional source; the
+                # condition is told apart by its rule, not by a value kind
+                return replace(provenance, rule=rule, kind=None, details={})
 
             return Provenance(
                 source=const.SOURCE_STATION,
@@ -746,7 +701,9 @@ def _values_from_observation(entry):
     if tipo == "PRESS":
         return {"pressure": float(valore)}
     if tipo == "PREC":
-        return {"precipitation": float(valore)}
+        # a sentinel or a negative value is a missing sample, never 0 (#47)
+        value = sample_value(valore)
+        return {"precipitation": value} if value is not None else {}
     if tipo.startswith("DVENTO"):
         degrees = int(valore)
         return {
@@ -783,12 +740,16 @@ def _fill_missing_values(sensor_data, sources, observation):
     for key, value in observation.values.items():
         if value is None or sensor_data.get(key) is not None:
             continue
+        if key.startswith("precipitation"):
+            # never: a METAR report has no rainfall comparable to the station's (#47)
+            continue
 
         sensor_data[key] = value
         sources[key] = Provenance(
             source=const.SOURCE_METAR,
             name=observation.name,
             observed_at=observation.observed_at,
+            kind=KIND_MEASURED,
         )
 
 
@@ -997,9 +958,25 @@ def _assemble_forecast_dict(entry):
 
     return props_dict
 
-def _cumulate_since(precipitation_data, since):
+def _add_precipitation_windows(sensor_data, sources, precipitation_data, now):
+    """Add the rainfall intensity and the windows, each with its own provenance."""
 
-    # Convert naive datetime to timezone-aware on +0100
-    # then sum up recent entries newer than "since" limit
-    return round(sum(float(p["valore"]) for p in precipitation_data
-                     if datetime.strptime(p["dataora"] + " +0100", "%Y-%m-%dT%H:%M:%S %z").replace(tzinfo=timezone(timedelta(hours=1))) >= since), 2)
+    summary = precipitation_windows(precipitation_data, now)
+    if summary.end is None:
+        return
+
+    observed_at = summary.end.isoformat()
+    station_name = sensor_data.get("station_name")
+    computed = {"precipitation_hourly": (summary.intensity, {})}
+    for name, window in summary.windows.items():
+        computed[f"precipitation_cumulative_{name}"] = (window.value, window.attributes())
+
+    for key, (value, details) in computed.items():
+        sensor_data[key] = value
+        sources[key] = Provenance(
+            source=const.SOURCE_STATION,
+            name=station_name,
+            observed_at=observed_at,
+            kind=KIND_DERIVED,
+            details=details,
+        )

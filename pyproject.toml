@@ -46,6 +46,7 @@ files = [
     "custom_components/arpav_meteo_idro/hydro.py",
     "custom_components/arpav_meteo_idro/hydro_topology.py",
     "custom_components/arpav_meteo_idro/provenance.py",
+    "custom_components/arpav_meteo_idro/rain.py",
     "custom_components/arpav_meteo_idro/thresholds.py",
 ]
 # the package __init__ imports Home Assistant: do not analyse it, and do not

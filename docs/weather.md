@@ -204,6 +204,12 @@ attributes:
 | `source` | Origin of the value: `station`, `air_quality_station`, `sky_brightness_station`, `metar`, `forecast` or `unknown` |
 | `source_name` | The reporting station, or the forecast zone |
 | `source_observed_at` | When the value was observed at the origin, which can be well before the last update |
+| `value_kind` | What the value is: `measured` (as observed, e.g. the rain of the last 5 minutes, the temperature, the air quality or a METAR value), `derived` (computed from measured values: the rainfall intensity and totals) or `forecast` (from the bulletin, e.g. the precipitation probability) |
+
+`source` keeps its meaning: the rainfall totals are still `source: station`,
+since they come from the station alone, and `value_kind: derived` says they are
+computed. The current condition has no `value_kind`: its rule says how it was
+decided (see below).
 
 The weather entity exposes the same information for the current condition,
 prefixed with `condition_`, plus `condition_source_rule`: the criterion that
@@ -216,6 +222,54 @@ forecast one: for example a `cloudy` state coming from
 `source: station, source_rule: solar_radiation` is measured sunlight, while
 `source: forecast` means the sky could not be measured and the bulletin was
 used instead.
+
+### Rainfall totals
+
+The rainfall sensors over 1, 3, 6, 12 and 24 hours and today are computed from
+the station's rain gauge, which ARPAV publishes every 5 minutes, usually 15-25
+minutes late. Each sample is the rain of the 5 minutes that end at its time.
+
+- **A window ends at the last published sample**, not at the clock: the 1 hour
+  total is always one full hour, the hour up to that sample. It is the interval
+  `(window_start, window_end]`: the sample stamped `window_start` belongs to the
+  5 minutes before and is left out.
+- **Today** starts at midnight, Italian time (Europe/Rome), so on the days the
+  clock changes it lasts 23 or 25 hours. Just after midnight, until the first
+  sample of the new day is published, it is `unknown`.
+- **A missing sample is never counted as 0 mm.** A total is a number only when
+  every sample of its window is there. Otherwise the sensor is `unknown` and
+  `partial_sum` gives the sum of the samples found: a lower bound, since the
+  missing ones may have held rain. A sample that is not a number zero or more
+  (for example `>>`) or that is above 500 mm in 5 minutes counts as missing.
+  A sample that is not on the 5-minute steps counted back from the last one
+  (another interval, or a single row out of line) makes the total `unknown`
+  too, since its rain could not be counted; a series shifted as a whole (all
+  samples at :02, :07, ...) is still counted normally. So a single lost sample
+  makes the 24 hour total `unknown` for up to 24 hours, and today's total until
+  midnight.
+- A row dated more than 10 minutes after the Home Assistant clock is ignored:
+  it cannot be a published sample yet.
+- **Old data is not "the last hours".** When the last sample is more than 90
+  minutes old, every total is `unknown`.
+- A METAR report never fills a rainfall sensor.
+
+Each total has these attributes:
+
+| Attribute | Description |
+| --------- | ----------- |
+| `window_start`, `window_end` | Limits of the window, `(start, end]`; `window_end` is the last sample, the same as `source_observed_at` |
+| `samples_expected`, `samples_valid` | Samples the window needs (12 per hour) and valid samples found |
+| `coverage` | `samples_valid / samples_expected`, from 0 to 1: the total is a number only at 1 |
+| `age_minutes` | Minutes between `window_end` and the last update |
+| `partial_sum` | Only when `coverage` is below 1: the sum of the valid samples, a lower bound |
+
+`last_update`, `window_start`, `window_end` and `age_minutes` change at every
+update: they are in the state but the Recorder does not store them, for every
+weather sensor. `source_observed_at`, `coverage`, the sample counts and
+`value_kind` are stored.
+
+The rainfall intensity (`precipitation_hourly`, mm/h) is the rain of the last
+sample scaled to one hour; it is `unknown` when that sample is missing.
 
 ## Archive of the night sky brightness
 
