@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from hypothesis import example, given, settings
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -30,7 +30,7 @@ _spec.loader.exec_module(rain)
 TZ = timezone(timedelta(hours=1))
 FMT = "%Y-%m-%dT%H:%M:%S"
 END = datetime(2026, 11, 30, 21, 0, tzinfo=TZ)
-EXPECTED = {"1h": 12, "3h": 36, "6h": 72, "12h": 144, "24h": 288}
+EXPECTED = {"1h": 12, "3h": 36, "6h": 72, "12h": 144, "24h": 288, "48h": 576}
 
 
 def _series(end=END, hours=69, step=5, value=lambda k: 0.1):
@@ -162,6 +162,46 @@ def test_short_history():
     assert short.windows["24h"].value is None
     assert short.windows["24h"].samples_valid == 240
     assert short.windows["24h"].coverage == round(240 / 288, 4)
+
+
+def test_the_48_hour_window_with_the_history_arpav_publishes():
+    """The shortest history seen (14/12, just after the series start moved) is 48.67 h: complete.
+
+    584 samples, from 12/12 00:05 to 14/12 00:40 solar time, as measured.
+    """
+    end = datetime(2026, 12, 14, 0, 40, tzinfo=TZ)
+    rows = [{"tipo": "PREC", "dataora": (end - timedelta(minutes=5 * k)).strftime(FMT), "valore": "0.1"}
+            for k in range(584)]
+    assert rows[-1]["dataora"] == "2026-12-12T00:05:00"
+    window = rain.precipitation_windows(rows, end + timedelta(minutes=17)).windows["48h"]
+    assert window.samples_expected == window.samples_valid == 576
+    assert window.coverage == 1
+    assert window.value == 57.6
+    assert window.start == end - timedelta(hours=48)
+    assert window.attributes()["window_end"] == "2026-12-14T00:40:00+01:00"
+
+
+def test_the_48_hour_window_is_unknown_when_the_history_is_shorter():
+    """Under 48 h of samples the window is unknown, with its partial sum, never a number."""
+    summary = rain.precipitation_windows(_series(hours=47), END)
+    window = summary.windows["48h"]
+    assert window.value is None
+    assert window.samples_valid == 47 * 12
+    assert window.coverage == round(47 * 12 / 576, 4)
+    assert window.attributes()["partial_sum"] == round(47 * 12 * 0.1, 2)
+    assert summary.windows["24h"].value == 28.8  # the shorter windows are unaffected
+    # one sample short of the 48 hours: still not a number
+    almost = rain.precipitation_windows(_series(hours=48)[:-1], END).windows["48h"]
+    assert almost.value is None
+    assert almost.samples_valid == 575
+
+
+def test_the_48_hour_window_follows_the_strict_rules():
+    """A hole, a stale last sample: unknown, as for every other window."""
+    rows = _series(hours=69)
+    del rows[300]
+    assert rain.precipitation_windows(rows, END).windows["48h"].value is None
+    assert rain.precipitation_windows(_series(hours=69), END + timedelta(minutes=91)).windows["48h"].value is None
 
 
 # --- 7. freshness ------------------------------------------------------------
@@ -371,7 +411,7 @@ def test_huge_values_are_missing_and_never_overflow():
 
 
 def test_the_window_loop_is_bounded():
-    """Defence in depth: a window longer than 25 hours is never walked sample by sample."""
+    """Defence in depth: a window longer than 48 hours is never walked sample by sample."""
     started = time.monotonic()
     window = rain._window({END: 0.1}, END - timedelta(days=365 * 1000), END, 0, False)
     assert time.monotonic() - started < 1
@@ -383,6 +423,7 @@ def test_the_window_loop_is_bounded():
 # --- 15. properties (Hypothesis) ---------------------------------------------
 
 FUZZ = settings(max_examples=200, deadline=None)
+BIG = settings(max_examples=60, deadline=None, suppress_health_check=list(HealthCheck))
 
 valore = st.one_of(
     # bounded, so the property never depends on how far beyond the cap a value is
@@ -444,11 +485,12 @@ def test_arbitrary_rows_never_raise(rows, now):
         window.attributes()
 
 
-complete_values = st.lists(st.floats(min_value=0, max_value=50, allow_nan=False), min_size=24 * 12,
-                           max_size=30 * 12)
+# 48 to 50 hours of random values: big for Hypothesis, so its size health check is off
+complete_values = st.lists(st.floats(min_value=0, max_value=50, allow_nan=False), min_size=48 * 12,
+                           max_size=50 * 12)
 
 
-@FUZZ
+@BIG
 @given(values=complete_values)
 def test_windows_are_monotonic_and_bounded_by_the_total(values):
     """Complete series: each window ≤ the next longer one ≤ the sum of every sample."""

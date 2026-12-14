@@ -637,6 +637,19 @@ def test_fill_missing_values_only_fills_gaps():
     assert "temperature" not in sources
 
 
+def test_metar_never_fills_a_rainfall_total():
+    """Not even a report that carried rainfall keys fills a window of the station (#47)."""
+    sensors = {"precipitation_cumulative_24h": None, "precipitation_cumulative_48h": None,
+               "precipitation_hourly": None, "precipitation": None}
+    sources = {}
+    values = dict.fromkeys(sensors, 5.0) | {"temperature": 25.0}
+    coord._fill_missing_values(
+        sensors, sources, metar.MetarObservation("LIPZ", observed_at="t", values=values))
+    assert all(value is None for key, value in sensors.items() if key != "temperature")
+    assert sensors["temperature"] == 25.0
+    assert not [key for key in sources if key.startswith("precipitation")]
+
+
 def test_measured_temperature_extremes():
     """Extremes are those of the last day reported; unreadable values are skipped."""
     items = [
@@ -736,6 +749,31 @@ async def test_rain_windows_expose_their_provenance(enable_custom_integrations, 
     assert weather["condition_source"] == "station"
     assert "condition_value_kind" not in weather
     assert "condition_coverage" not in weather
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_rain_entity_metadata_and_the_disabled_48_hour_window(enable_custom_integrations, hass, api):
+    """State class, unit and device class of the rainfall sensors; the 48 h one is opt-in."""
+    entry = await _setup(hass, api)
+
+    for key, unit, device_class, state_class in (
+        ("precipitation", "mm", "precipitation", "measurement"),
+        ("precipitation_hourly", "mm/h", "precipitation_intensity", "measurement"),
+        ("precipitation_cumulative_1h", "mm", "precipitation", "measurement"),
+        ("precipitation_cumulative_24h", "mm", "precipitation", "measurement"),
+        ("precipitation_cumulative_today", "mm", "precipitation", "total_increasing"),
+    ):
+        attributes = _state(hass, key).attributes
+        assert attributes["unit_of_measurement"] == unit, key
+        assert attributes["device_class"] == device_class, key
+        assert attributes["state_class"] == state_class, key
+
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(
+        "sensor", DOMAIN, f"arpav_precipitation_cumulative_48h_{STATION}")
+    assert entity_id is not None  # the entity exists in the registry...
+    assert registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(entity_id) is None  # ...but is off until the user enables it
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

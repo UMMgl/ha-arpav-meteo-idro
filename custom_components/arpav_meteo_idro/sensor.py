@@ -41,6 +41,7 @@ class ArpaVenetoSensor(ArpavWeatherEntity, SensorEntity):
         self._attr_device_class = sensor.get("device_class") # type: ignore
         self._attr_state_class = sensor.get("state_class") # type: ignore
         self._attr_native_unit_of_measurement = sensor.get("unit")
+        self._attr_entity_registry_enabled_default = sensor.get("enabled_default", True)
 
         self._attr_unique_id = f"arpav_{sensor_type}_{self.station_id}"
 

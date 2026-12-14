@@ -225,9 +225,17 @@ used instead.
 
 ### Rainfall totals
 
-The rainfall sensors over 1, 3, 6, 12 and 24 hours and today are computed from
-the station's rain gauge, which ARPAV publishes every 5 minutes, usually 15-25
-minutes late. Each sample is the rain of the 5 minutes that end at its time.
+The rainfall sensors over 1, 3, 6, 12 and 24 hours and today, and the 48 hour
+one (disabled by default), are computed from the station's rain gauge, which
+ARPAV publishes every 5 minutes, usually 15-25 minutes late. Each sample is the
+rain of the 5 minutes that end at its time.
+
+The totals over hours are rolling sums (`state_class: measurement`: they go
+down when rain leaves the window); today's total grows until midnight and
+starts again (`total_increasing`); the rain of the last 5 minutes is in mm and
+the intensity in mm/h. Since 0.17.0 their state classes and the unit of the
+5-minute rain changed, which affects the long-term statistics: see *Before you
+update* in the [changelog](../CHANGELOG.md).
 
 - **A window ends at the last published sample**, not at the clock: the 1 hour
   total is always one full hour, the hour up to that sample. It is the interval
