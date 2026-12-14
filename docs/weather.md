@@ -231,7 +231,9 @@ publishes every 5 minutes, usually 15-25 minutes late. Each sample is the rain
 of the 5 minutes that end at its time. The totals over hours are rolling sums
 (`state_class: measurement`: they go down when rain leaves the window); today's
 total grows until midnight and starts again (`total_increasing`); the rain of
-the last 5 minutes is in mm and the intensity in mm/h.
+the last 5 minutes is in mm and the intensity in mm/h. Since 0.17.0 their state
+classes and the unit of the 5-minute rain changed, which affects the long-term
+statistics: see *Before you update* in the [changelog](../CHANGELOG.md).
 
 **A point measurement, not the basin.** The value is the rain at the rain gauge
 of one station. It says nothing about the rain over a river basin or a

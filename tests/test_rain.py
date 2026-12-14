@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from hypothesis import example, given, settings
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -411,7 +411,7 @@ def test_huge_values_are_missing_and_never_overflow():
 
 
 def test_the_window_loop_is_bounded():
-    """Defence in depth: a window longer than 25 hours is never walked sample by sample."""
+    """Defence in depth: a window longer than 48 hours is never walked sample by sample."""
     started = time.monotonic()
     window = rain._window({END: 0.1}, END - timedelta(days=365 * 1000), END, 0, False)
     assert time.monotonic() - started < 1
@@ -423,6 +423,7 @@ def test_the_window_loop_is_bounded():
 # --- 15. properties (Hypothesis) ---------------------------------------------
 
 FUZZ = settings(max_examples=200, deadline=None)
+BIG = settings(max_examples=60, deadline=None, suppress_health_check=list(HealthCheck))
 
 valore = st.one_of(
     # bounded, so the property never depends on how far beyond the cap a value is
@@ -484,12 +485,12 @@ def test_arbitrary_rows_never_raise(rows, now):
         window.attributes()
 
 
-# a short pattern, repeated up to 50 hours (a 48-hour list would be too big for Hypothesis)
-complete_values = st.lists(st.floats(min_value=0, max_value=50, allow_nan=False), min_size=6,
-                           max_size=36).map(lambda pattern: (pattern * 600)[:50 * 12])
+# 48 to 50 hours of random values: big for Hypothesis, so its size health check is off
+complete_values = st.lists(st.floats(min_value=0, max_value=50, allow_nan=False), min_size=48 * 12,
+                           max_size=50 * 12)
 
 
-@FUZZ
+@BIG
 @given(values=complete_values)
 def test_windows_are_monotonic_and_bounded_by_the_total(values):
     """Complete series: each window ≤ the next longer one ≤ the sum of every sample."""
