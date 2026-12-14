@@ -1,4 +1,8 @@
 ## [Unreleased]
+### :rocket: Features and enhancements
+- **weather**: a weather location can be reconfigured (*Settings → Devices & services → ⋮ → Reconfigure*): change the municipality, zone or station without deleting it. The three steps of the setup are shown again with the current values preselected, and the options are kept. The entities keep their `entity_id` values: before the reload their unique IDs in the entity registry are renamed to the new station and municipality, so dashboards and automations keep working; the history of each entity continues and mixes the readings of the old and the new station (the `station_id` attribute tells them apart). Check the METAR aerodrome in the options after changing the station. If the new zone and station already belong to another entry the reconfiguration stops with *already configured*. Hydrometric entries follow in a later release (#123, part of the Gold rule `reconfiguration-flow` of #6)
+- **weather**: **a weather station can belong to one entry only**: the setup and the reconfiguration refuse a station already used by another entry (`station_in_use`). Until now the same station in two zones was accepted, but the two entries shared the same sensor unique IDs and the second one lost its sensors. Existing entries in that situation are left as they are (#123)
+
 ### :wrench: Chores
 - **release**: record 0.16.5 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.5 released and the follow-ups of its UX check and of the pip-audit accepted findings
 

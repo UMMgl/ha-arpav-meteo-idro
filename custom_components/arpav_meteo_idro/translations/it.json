@@ -44,17 +44,42 @@
                 "data": {
                     "stations": "Stazioni"
                 }
+            },
+            "reconfigure": {
+                "title": "Riconfigura la località meteo",
+                "description": "Cambia comune, zona o stazione di questa località. Le entità mantengono entity ID e storico, quindi dashboard e automazioni continuano a funzionare, mentre i loro nomi seguono la nuova stazione; lo storico delle entità mescolerà però le misure della vecchia e della nuova stazione (l'attributo `station_id` le distingue).",
+                "data": {
+                    "comune_id": "Comune"
+                }
+            },
+            "reconfigure_zone": {
+                "title": "Seleziona Zona",
+                "description": "Scegli la zona meteo per le previsioni. Comune selezionato: {selected_comune}.",
+                "data": {
+                    "comune_id": "Comune",
+                    "zone_id": "Zona"
+                }
+            },
+            "reconfigure_station": {
+                "title": "Seleziona Stazione Meteo",
+                "description": "Scegli la stazione meteo per le condizioni attuali; quella in uso è preselezionata. Le stazioni sono elencate partendo dalla più vicina alla posizione di casa di Home Assistant, con la distanza. Una stazione può appartenere a una sola voce.\n\nDopo aver cambiato stazione controlla nelle opzioni l'aeroporto che emette il METAR: l'elenco è ordinato per distanza dalla stazione, quindi l'aeroporto scelto potrebbe non essere più il più vicino.",
+                "data": {
+                    "station_id": "Stazione Meteo"
+                }
             }
         },
         "error": {
             "cannot_connect": "Impossibile connettersi all'API. Controlla le impostazioni.",
             "invalid_comune": "Il comune selezionato non è valido.",
             "no_stations": "Seleziona almeno una stazione.",
-            "invalid_axis_ceiling": "Usa id_stazione=metri per stazioni selezionate, tra 0 e 100 m, es. 334=10."
+            "invalid_axis_ceiling": "Usa id_stazione=metri per stazioni selezionate, tra 0 e 100 m, es. 334=10.",
+            "station_in_use": "Questa stazione meteo è già usata da un'altra voce. Una stazione può appartenere a una sola voce: scegline un'altra oppure rimuovi prima l'altra voce."
         },
         "abort": {
             "cannot_connect": "Impossibile leggere l'anagrafica stazioni ARPAV. Riprova più tardi.",
-            "already_configured": "Questo fiume è già configurato."
+            "already_configured": "Questa località meteo (zona e stazione) o questo fiume è già configurato.",
+            "reconfigure_successful": "La voce è stata riconfigurata e ora si ricarica; le entità mantengono i loro entity ID.",
+            "reconfigure_not_supported": "Le voci idrometriche non si possono ancora riconfigurare."
         }
     },
     "options": {

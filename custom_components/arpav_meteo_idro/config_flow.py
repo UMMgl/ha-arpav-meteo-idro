@@ -4,9 +4,10 @@ import logging
 import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
-from homeassistant.helpers import selector
+from homeassistant.helpers import entity_registry as er, selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .const import (
     DOMAIN,
@@ -49,6 +50,7 @@ from .const import (
     CONF_ENTRY_TYPE,
     ENTRY_TYPE_HYDRO,
     ENTRY_TYPE_WEATHER,
+    SENSOR_TYPES,
 )
 from . import hydro, metar
 from .hydro_config_flow import HydroConfigFlowMixin, HydroOptionsFlowHandler
@@ -194,6 +196,44 @@ async def fetch_stations_air(hass, cod_parametro):
         return id_to_name, stations
 
 
+# the recoverable states in which an entry is not running and has no update listener to reload it
+_IDLE_STATES = (
+    ConfigEntryState.NOT_LOADED,
+    ConfigEntryState.SETUP_RETRY,
+    ConfigEntryState.SETUP_ERROR,
+)
+
+
+def async_migrate_entity_unique_ids(hass, entry, old, new):
+    """Move the entities of a weather entry to the unique IDs of its new station.
+
+    ``old`` and ``new`` are ``(comune_id, station_id)`` pairs. The unique IDs of the
+    sensors (``arpav_{type}_{station}``) and of the weather entity
+    (``weather.arpav_{comune}_{station}``) are renamed in the entity registry, so the
+    ``entity_id`` values, and with them dashboards, automations and history, are kept.
+    An ID already taken by another entity is left alone: the entity is then created
+    again on the reload instead of overwriting the other one.
+    """
+    old_comune, old_station = old
+    new_comune, new_station = new
+    mapping = {
+        ("sensor", f"arpav_{sensor_type}_{old_station}"): f"arpav_{sensor_type}_{new_station}"
+        for sensor_type in SENSOR_TYPES
+    }
+    mapping[("weather", f"weather.arpav_{old_comune}_{old_station}")] = (
+        f"weather.arpav_{new_comune}_{new_station}"
+    )
+    registry = er.async_get(hass)
+    for registered in er.async_entries_for_config_entry(registry, entry.entry_id):
+        new_unique_id = mapping.get((registered.domain, registered.unique_id))
+        if new_unique_id is None or new_unique_id == registered.unique_id:
+            continue
+        if registry.async_get_entity_id(registered.domain, DOMAIN, new_unique_id):
+            _LOGGER.debug("Not renaming %s: the new unique ID is already in use", registered.entity_id)
+            continue
+        registry.async_update_entity(registered.entity_id, new_unique_id=new_unique_id)
+
+
 class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for ARPA Veneto Weather."""
 
@@ -236,10 +276,11 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
         self.comune_id_to_name, _, _ = await fetch_zones(self.hass)
 
         schema = vol.Schema(
-            {vol.Required("comune_id"): vol.In(self.comune_id_to_name)}
+            {vol.Required("comune_id", default=self._current("comune_id", self.comune_id_to_name)):
+             vol.In(self.comune_id_to_name)}
         )
 
-        return self.async_show_form(step_id="weather", data_schema=schema)
+        return self.async_show_form(step_id=self._step_id("weather"), data_schema=schema)
 
     async def async_step_zone(self, user_input=None):
         """Handle the zone selection step."""
@@ -257,6 +298,8 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
             self.selected_comune_id = user_input["comune_id"]
             self.selected_zone_id = user_input["zone_id"]
             self.selected_zone_name = self.zone_id_to_name[self.selected_zone_id]
+            # the municipality can be changed again on this step
+            self.selected_comune_name = self.comune_id_to_name[self.selected_comune_id]
 
             # Proceed to station selection
             return await self.async_step_station()
@@ -266,6 +309,9 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
 
         # Map comune_id to preselected zonaid
         preselected_zonaid = id_to_zonaid[self.selected_comune_id]
+        if self.selected_comune_id == self._current("comune_id", self.comune_id_to_name):
+            # reconfiguring without changing the municipality: keep the zone in use
+            preselected_zonaid = self._current("zone_id", self.zone_id_to_name, preselected_zonaid)
 
         # Prepopulate the dropdowns
         schema = vol.Schema(
@@ -280,7 +326,7 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
         )
 
         return self.async_show_form(
-            step_id="zone",
+            step_id=self._step_id("zone"),
             data_schema=schema,
             description_placeholders={
                 "selected_comune": self.comune_id_to_name[self.selected_comune_id],
@@ -305,40 +351,60 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
             key_by_text = {str(key): key for key in self.station_id_to_name}
             self.selected_station_id = key_by_text[user_input["station_id"]]
             self.selected_station_name = self.station_id_to_name[self.selected_station_id]
+            unique_id = f"{self.selected_zone_id}_{self.selected_station_id}"
 
-            # the same weather station must not be configured twice for the same zone
-            await self.async_set_unique_id(f"{self.selected_zone_id}_{self.selected_station_id}")
-            self._abort_if_unique_id_configured()
+            if self._reconfiguring:
+                entry = self._get_reconfigure_entry()
+                owner = next((other for other in self._async_current_entries(include_ignore=True)
+                              if other.unique_id == unique_id and other.entry_id != entry.entry_id), None)
+                if owner is not None:
+                    return self.async_abort(reason="already_configured")
+            else:
+                # the same weather station must not be configured twice for the same zone
+                await self.async_set_unique_id(unique_id)
+                self._abort_if_unique_id_configured()
+
+            # a station feeds the sensors of one entry only: their unique IDs would collide
+            if self._station_in_use(self.selected_station_id):
+                return self._show_station_form({"base": "station_in_use"})
+
+            station = self.stations.get(self.selected_station_id)
+            title = f"{self.selected_comune_name} / Stazione di {self.selected_station_name} "
+            data = {
+                "comune_id": self.selected_comune_id,
+                "comune_name": self.selected_comune_name,
+                "zone_id": self.selected_zone_id,
+                "zone_name": self.selected_zone_name,
+                "station_id": self.selected_station_id,
+                "station_name": self.selected_station_name,
+                "station_latitude": station.get("latitudine"),
+                "station_longitude": station.get("longitudine"),
+            }
+            if self._reconfiguring:
+                return self._apply_reconfigure(entry, unique_id, title, data)
 
             # Create the final entry
-            return self.async_create_entry(
-                title=f"{self.selected_comune_name} / Stazione di {self.selected_station_name} ",
-                data={
-                    "comune_id": self.selected_comune_id,
-                    "comune_name": self.selected_comune_name,
-                    "zone_id": self.selected_zone_id,
-                    "zone_name": self.selected_zone_name,
-                    "station_id": self.selected_station_id,
-                    "station_name": self.selected_station_name,
-                    "station_latitude": self.stations.get(self.selected_station_id).get("latitudine"),
-                    "station_longitude": self.stations.get(self.selected_station_id).get("longitudine"),
-                },
-            )
+            return self.async_create_entry(title=title, data=data)
 
         # Fetch all stations
         self.station_id_to_name, self.stations = await fetch_stations(self.hass)
+        return self._show_station_form()
 
-        # nearest to home first, the distance in the label, nothing preselected
+    def _show_station_form(self, errors=None):
+        """Show the station choice: nearest to home first, the distance in the label."""
+        options = station_options(
+            self.station_id_to_name,
+            self.stations,
+            self.hass.config.latitude,
+            self.hass.config.longitude,
+        )
+        current = self._current("station_id", {option["value"]: None for option in options})
+        # nothing is preselected on a new entry; a reconfiguration starts from the current station
         schema = vol.Schema(
             {
-                vol.Required("station_id"): selector.SelectSelector(
+                vol.Required("station_id", default=current): selector.SelectSelector(
                     selector.SelectSelectorConfig(
-                        options=station_options(
-                            self.station_id_to_name,
-                            self.stations,
-                            self.hass.config.latitude,
-                            self.hass.config.longitude,
-                        ),
+                        options=options,
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
@@ -346,9 +412,85 @@ class ArpaVenetoWeatherConfigFlow(HydroConfigFlowMixin, config_entries.ConfigFlo
         )
 
         return self.async_show_form(
-            step_id="station",
+            step_id=self._step_id("station"),
             data_schema=schema,
+            errors=errors,
         )
+
+    # --- reconfiguration of a weather entry --------------------------------------------
+
+    @property
+    def _reconfiguring(self):
+        """Return True while the flow changes an existing entry."""
+        return self.source == config_entries.SOURCE_RECONFIGURE
+
+    def _step_id(self, step):
+        """Return the step shown: reconfiguring has steps of its own for the translations."""
+        if not self._reconfiguring:
+            return step
+        return {"weather": "reconfigure"}.get(step, f"reconfigure_{step}")
+
+    def _current(self, key, choices, fallback=vol.UNDEFINED):
+        """Return the value of the entry being reconfigured, when it is still a choice."""
+        if not self._reconfiguring:
+            return fallback
+        value = self._get_reconfigure_entry().data.get(key)
+        # the selectors submit strings: match the stored value, whatever its type
+        by_text = {str(choice): choice for choice in choices}
+        found = by_text.get(str(value))
+        if found is None:
+            return fallback
+        return str(found) if key == "station_id" else found
+
+    def _station_in_use(self, station_id):
+        """Return True when another weather entry already uses the station."""
+        own = None
+        if self._reconfiguring:
+            entry = self._get_reconfigure_entry()
+            if str(entry.data.get("station_id")) == str(station_id):
+                # the station the entry already has: an entry that shared it before this
+                # rule existed can still change its municipality or zone
+                return False
+            own = entry.entry_id
+        return any(
+            str(other.data.get("station_id")) == str(station_id)
+            for other in self._async_current_entries(include_ignore=False)
+            if other.entry_id != own and other.data.get(CONF_ENTRY_TYPE) != ENTRY_TYPE_HYDRO
+        )
+
+    async def async_step_reconfigure(self, user_input=None):
+        """Change the municipality, zone or station of an entry without deleting it."""
+        if self._get_reconfigure_entry().data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_HYDRO:
+            return self.async_abort(reason="reconfigure_not_supported")
+        return await self.async_step_weather(user_input)
+
+    async def async_step_reconfigure_zone(self, user_input=None):
+        """Second step of the reconfiguration: the zone."""
+        return await self.async_step_zone(user_input)
+
+    async def async_step_reconfigure_station(self, user_input=None):
+        """Last step of the reconfiguration: the station."""
+        return await self.async_step_station(user_input)
+
+    def _apply_reconfigure(self, entry, unique_id, title, data):
+        """Save the new location, keeping the entities (and so their history and users)."""
+        async_migrate_entity_unique_ids(
+            self.hass, entry,
+            (entry.data.get("comune_id"), entry.data.get("station_id")),
+            (data["comune_id"], data["station_id"]),
+        )
+        # the entry reloads from its own update listener (the options listener), once, and
+        # only when something changed: async_update_reload_and_abort would reload it twice
+        # an entry that is not running (for instance waiting to retry a silent station) has
+        # no listener: it is set up again explicitly. The state is read before the update,
+        # because the listener starts unloading the entry as soon as it is called.
+        idle = entry.state in _IDLE_STATES and entry.disabled_by is None
+        changed = self.hass.config_entries.async_update_entry(
+            entry, unique_id=unique_id, title=title, data={**entry.data, **data})
+        if changed and idle:
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_abort(reason="reconfigure_successful")
+
 
 class ArpaVenetoWeatherOptionsFlowHandler(config_entries.OptionsFlow):
     """Reconfigure integration options.
