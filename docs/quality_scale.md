@@ -87,7 +87,7 @@ entry changes river; the entities of a weather entry keep their entity IDs),
 stale-devices (devices of deselected stations are removed when the entry
 reloads, and can be deleted by hand). ➖ discovery, discovery-update-info,
 docs-supported-devices, dynamic-devices.
-To do: repair-issues (e.g. a station that stops publishing).
+To do: repair-issues (the hydrometric stations raise Repairs issues; the weather station is the remaining part).
 
 ## Platinum
 
