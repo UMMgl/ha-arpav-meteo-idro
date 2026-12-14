@@ -225,9 +225,19 @@ used instead.
 
 ### Rainfall totals
 
-The rainfall sensors over 1, 3, 6, 12 and 24 hours and today are computed from
-the station's rain gauge, which ARPAV publishes every 5 minutes, usually 15-25
-minutes late. Each sample is the rain of the 5 minutes that end at its time.
+The rainfall sensors over 1, 3, 6, 12 and 24 hours, today and (disabled by
+default) 48 hours are computed from the station's rain gauge, which ARPAV
+publishes every 5 minutes, usually 15-25 minutes late. Each sample is the rain
+of the 5 minutes that end at its time. The totals over hours are rolling sums
+(`state_class: measurement`: they go down when rain leaves the window); today's
+total grows until midnight and starts again (`total_increasing`); the rain of
+the last 5 minutes is in mm and the intensity in mm/h.
+
+**A point measurement, not the basin.** The value is the rain at the rain gauge
+of one station. It says nothing about the rain over a river basin or a
+municipality, which can be very different a few kilometres away: do not read it
+as "rain on the basin". The entities and the messages of the examples speak of
+"rain at the station".
 
 - **A window ends at the last published sample**, not at the clock: the 1 hour
   total is always one full hour, the hour up to that sample. It is the interval
@@ -249,6 +259,18 @@ minutes late. Each sample is the rain of the 5 minutes that end at its time.
   midnight.
 - A row dated more than 10 minutes after the Home Assistant clock is ignored:
   it cannot be a published sample yet.
+- **The 48 hour total is disabled by default** (enable
+  `precipitation_cumulative_48h` in *Settings → Devices & services → Entities*)
+  and follows the same rules. It needs 48 hours of samples, and the ARPAV
+  series is long enough: it starts at 00:05 solar time (UTC+01:00) of the day
+  before yesterday and the start moves to the next day at 00:00 UTC (01:00 in
+  winter, 02:00 in summer, Italian time), when the last sample is 15-25
+  minutes old. Right after the move the history is at its shortest, **48.67
+  hours** in the readings of 13→14/12/2026 (and the same pattern the night
+  before and on 28/11), so the window has about 40 minutes of margin and is
+  complete all day. This was measured at three moments, not promised by ARPAV:
+  if ARPAV shortens its history the sensor becomes `unknown` and says so with
+  `coverage`. There is no 72 hour total: a single download is never long enough.
 - **Old data is not "the last hours".** When the last sample is more than 90
   minutes old, every total is `unknown`.
 - A METAR report never fills a rainfall sensor.
@@ -258,7 +280,7 @@ Each total has these attributes:
 | Attribute | Description |
 | --------- | ----------- |
 | `window_start`, `window_end` | Limits of the window, `(start, end]`; `window_end` is the last sample, the same as `source_observed_at` |
-| `samples_expected`, `samples_valid` | Samples the window needs (12 per hour) and valid samples found |
+| `samples_expected`, `samples_valid` | Samples the window needs (12 per hour, 576 for 48 hours) and valid samples found |
 | `coverage` | `samples_valid / samples_expected`, from 0 to 1: the total is a number only at 1 |
 | `age_minutes` | Minutes between `window_end` and the last update |
 | `partial_sum` | Only when `coverage` is below 1: the sum of the valid samples, a lower bound |
