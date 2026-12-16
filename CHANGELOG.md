@@ -22,6 +22,7 @@
 - **tests**: `tests/test_rain.py` covers the rainfall windows without Home Assistant, with a property test (Hypothesis) on arbitrary rows; the weather tests use a complete 5-minute rain series instead of three scattered samples; `rain.py` is type-checked by mypy in strict mode (#47)
 
 ### :wrench: Chores
+- **ci**: the version comments of `requarks/changelog-action` (`v1.11.0`) and `gitleaks/gitleaks-action` (`v2.3.9`) name the full version instead of the moving major tag; the pinned commits are unchanged. Upstream moved `v1` to 1.12.0 on 2026-12-16 and zizmor, which compares the comment with the tag, failed on every pull request
 - **release**: record 0.16.5 (Silver) in `[tool.arpav_meteo_idro.released]` and its release evidence in the evidence register; roadmap updated with 0.16.5 released and the follow-ups of its UX check and of the pip-audit accepted findings
 
 ## [0.16.5] - 2026-12-13
