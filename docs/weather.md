@@ -268,8 +268,8 @@ as "rain on the basin". The entities and the messages of the examples speak of
   (UTC+01:00) of the day before yesterday. In the readings of the night
   13→14/12/2026 the start moved to the next day between 00:55 and 01:00 solar
   time, that is at 00:00 UTC, and right after it the history was **48.67
-  hours** (about 40 minutes of margin over 48 h). That is **one night**: the
-  night before (06→07/12) the readings stopped at 00:45, before the move, and
+  hours** (about 40 minutes of margin over 48 h). That is **one night**: in
+  the only other night measured (06→07/12) the readings stopped at 00:45, before the move, and
   a reading on 28/11 at 01:05 already showed the new start. That the move
   happens at 00:00 UTC every night (so at 02:00 Italian time in summer) is an
   extrapolation, not measured. So the window is expected to be complete, not
