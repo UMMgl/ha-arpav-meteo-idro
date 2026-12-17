@@ -3,5 +3,6 @@
 # Home Assistant or by pytest-homeassistant with known advisories is replaced by the
 # fixed one. Remove an entry when Home Assistant ships the fixed version.
 #
-# None at the moment: homeassistant 2026.12.0 already ships Pillow 13.0.0, which
-# replaced the Pillow 12.3.0 pinned by homeassistant 2026.10.4 (43 advisories).
+# grpcio 1.85.1 (via hass-nabucasa, test lock only) has CVE-2026-149818 /
+# GHSA-7cp4-9h55-9589 in the AsyncIO server; 1.85.5 is the fixed patch release.
+grpcio==1.85.5
