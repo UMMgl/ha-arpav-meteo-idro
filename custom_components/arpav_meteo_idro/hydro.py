@@ -314,20 +314,11 @@ def without_future(
     return replace(series, samples=samples)
 
 
-def run_instant_only_drops(
-    series: HydroSeries | None, now: datetime, generated_at: datetime | None,
-) -> int:
-    """Count the future samples dropped thanks to the run instant.
-
-    These are samples ahead of the clock by more than ``FUTURE_TOLERANCE`` and after the
-    run instant plus ``FUTURE_TOLERANCE``, that the clock bound alone (2 hours) would have
-    kept: what the filter exists to catch. The coordinator reports them.
-    """
-    if series is None:
+def dropped_count(raw: HydroSeries | None, filtered: HydroSeries | None) -> int:
+    """Return how many samples ``without_future`` removed from ``raw``."""
+    if raw is None or filtered is None:
         return 0
-    clock_limit = now + CLOCK_TOLERANCE
-    header_limit = _latest_possible(now, generated_at)
-    return sum(1 for s in series.samples if header_limit < s.observed_at <= clock_limit)
+    return len(raw.samples) - len(filtered.samples)
 
 
 def _float(text: str | None) -> float | None:

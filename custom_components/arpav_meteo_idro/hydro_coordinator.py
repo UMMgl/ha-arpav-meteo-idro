@@ -161,7 +161,7 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
                 now = dt_util.utcnow()
                 raw_series = data.level_series(meta.get("sensor_id"))
                 series = hydro.without_future(raw_series, now, data.generated_at)
-                self._report_future(meta["id"], "level", raw_series, now, data.generated_at)
+                self._report_future(meta["id"], "level", raw_series, series, now, data.generated_at)
                 state.acquisition_status = _acquisition_status(series, previous)
                 if state.acquisition_status == "ok":
                     state.data, state.series = data, series
@@ -171,7 +171,7 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
                 # the discharge is accepted on its own: only an older copy of the file is ignored
                 raw_flow = data.flow_series()
                 flow = hydro.without_future(raw_flow, now, data.generated_at)
-                self._report_future(meta["id"], "discharge", raw_flow, now, data.generated_at)
+                self._report_future(meta["id"], "discharge", raw_flow, flow, now, data.generated_at)
                 latest, kept = hydro.last_valid_sample(flow), hydro.last_valid_sample(state.flow)
                 if not (latest and kept and latest.observed_at < kept.observed_at):
                     state.flow = flow
@@ -194,19 +194,19 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
         return state
 
     def _report_future(
-        self, station_id: str, kind: str, series: hydro.HydroSeries | None,
-        now: datetime, generated_at: datetime | None,
+        self, station_id: str, kind: str, raw: hydro.HydroSeries | None,
+        filtered: hydro.HydroSeries | None, now: datetime, generated_at: datetime | None,
     ) -> None:
         """Warn once when a series holds samples dated in the future, again after a clean file."""
         key = (station_id, kind)
-        dropped = hydro.run_instant_only_drops(series, now, generated_at)
+        dropped = hydro.dropped_count(raw, filtered)
         if not dropped:
             self._future_reported.discard(key)
         elif key not in self._future_reported:
             self._future_reported.add(key)
             _LOGGER.warning(
-                "ARPAV station %s: %d %s sample(s) dated after the file's run instant (%s) and "
-                "more than 10 minutes ahead of the clock (%s) were ignored",
+                "ARPAV station %s: %d %s sample(s) dated in the future were ignored "
+                "(file run instant %s, clock %s)",
                 station_id, dropped, kind, generated_at, now)
 
     async def _async_fetch_station(self, meta: dict) -> hydro.HydroStationData:

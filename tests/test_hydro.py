@@ -727,7 +727,7 @@ def test_a_stale_run_instant_is_ignored_and_the_real_samples_stay():
     series = _two_real_samples()
     stale = datetime(2026, 11, 14, 7, 18, tzinfo=UTC)
     assert hydro.without_future(series, NOW, stale) is series
-    assert hydro.run_instant_only_drops(series, NOW, stale) == 0
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, stale)) == 0
 
 
 def test_a_stale_run_instant_still_leaves_the_clock_bound():
@@ -742,7 +742,7 @@ def test_a_run_instant_one_hour_behind_keeps_the_recent_samples():
     series = _two_real_samples()
     utc_header = datetime(2026, 11, 15, 6, 18, tzinfo=UTC)  # 07:18 written in UTC, read as 07:18 solar
     assert hydro.without_future(series, NOW, utc_header) is series
-    assert hydro.run_instant_only_drops(series, NOW, utc_header) == 0
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, utc_header)) == 0
 
 
 def test_a_run_instant_one_hour_behind_still_drops_a_future_sample():
@@ -753,13 +753,13 @@ def test_a_run_instant_one_hour_behind_still_drops_a_future_sample():
     )).level_series()
     utc_header = datetime(2026, 11, 15, 6, 18, tzinfo=UTC)
     assert [s.value for s in hydro.without_future(series, NOW, utc_header).samples] == [1.40, 1.45]
-    assert hydro.run_instant_only_drops(series, NOW, utc_header) == 1
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, utc_header)) == 1
 
 
 def test_a_consistent_header_drops_nothing_and_reports_nothing():
     """The normal file (run 08:18 solar, last sample 08:00): nothing is dropped, nothing is reported."""
     series = _two_real_samples()
     assert hydro.without_future(series, NOW, GENERATED) is series
-    assert hydro.run_instant_only_drops(series, NOW, GENERATED) == 0
-    assert hydro.run_instant_only_drops(None, NOW, GENERATED) == 0
-    assert hydro.run_instant_only_drops(series, NOW, None) == 0
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, GENERATED)) == 0
+    assert hydro.dropped_count(None, hydro.without_future(None, NOW, GENERATED)) == 0
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, None)) == 0
