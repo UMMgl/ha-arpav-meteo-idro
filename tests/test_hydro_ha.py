@@ -890,7 +890,7 @@ async def test_the_coordinator_gives_the_run_instant_to_the_filter(
     healthy = {key: state.data for key, state in coordinator.data.items() if key != "287"}
     assert initial.data.generated_at == datetime(2026, 11, 15, 7, 18, tzinfo=UTC)
     ahead = replace(
-        initial.series.samples[-1], observed_at=initial.data.generated_at + timedelta(minutes=20), value=1.99,
+        initial.series.samples[-1], observed_at=initial.data.generated_at + timedelta(minutes=20), value=7.77,
     )
     response = replace(initial.data, series=[replace(initial.series, samples=[*initial.series.samples, ahead])])
 
@@ -901,5 +901,5 @@ async def test_the_coordinator_gives_the_run_instant_to_the_filter(
         freezer.move_to(NOW + timedelta(minutes=5))
         await coordinator.async_refresh()
     assert coordinator.data["287"].reading.level == initial.reading.level
-    assert all(s.value != 1.99 for s in coordinator.data["287"].series.samples)
+    assert all(s.value != 7.77 for s in coordinator.data["287"].series.samples)
     assert "the header and the samples disagree" in caplog.text
