@@ -560,3 +560,80 @@ def test_rivers_by_distance_on_the_registry_fixture():
     assert sorted(n for n, _ in result) == sorted(hydro.rivers(stations))
     assert [km for _, km in result] == sorted(km for _, km in result if km is not None) + \
         [None] * sum(km is None for _, km in result)
+
+
+# --- instants out of range and in the future (blind review RC-02, RC-03) -------------
+
+def _station_xml(*instants_and_values, level_id="1"):
+    rows = "".join(f'<DATI ISTANTE="{i}"><VM>{v}</VM></DATI>' for i, v in instants_and_values)
+    return (
+        '<?xml version="1.0" encoding="ISO-8859-1"?><CONTENITORE><STAZIONE><IDSTAZ>1</IDSTAZ>'
+        f"<SENSORE><ID>{level_id}</ID><TYPE>LIVIDRO</TYPE><FREQ>10</FREQ>"
+        "<GUARDIA1>1.0</GUARDIA1><GUARDIA2>2.0</GUARDIA2><GUARDIA3>3.0</GUARDIA3>"
+        f"{rows}</SENSORE></STAZIONE></CONTENITORE>"
+    ).encode("latin-1")
+
+
+@pytest.mark.parametrize("raw", ["000101010000", "000101010059"])
+def test_an_instant_with_no_utc_equivalent_is_malformed_not_an_exception(raw):
+    """RC-03: 0001-01-01 solar time is before the UTC minimum: None, not OverflowError."""
+    assert hydro.parse_instant(raw) is None
+
+
+def test_one_overflowing_instant_drops_only_that_sample():
+    """RC-03: the other samples of the same file are kept."""
+    data = hydro.parse_station(_station_xml(
+        ("000101010000", "9.9"), ("202611150750", "1.40"), ("202611150800", "1.45")))
+    assert [s.value for s in data.level_series().samples] == [1.40, 1.45]
+
+
+def test_an_overflowing_run_instant_is_none():
+    """RC-03: the same instant in the header elements gives None too."""
+    document = (
+        '<?xml version="1.0"?><CONTENITORE><ISTANTERUN>000101010000</ISTANTERUN>'
+        "<STAZIONE><IDSTAZ>1</IDSTAZ></STAZIONE></CONTENITORE>"
+    )
+    assert hydro.parse_station(document).generated_at is None
+
+
+NOW = datetime(2026, 11, 15, 7, 20, tzinfo=UTC)  # 08:20 solar time
+
+
+def test_without_future_drops_samples_after_now_plus_ten_minutes():
+    """RC-02: same rule as rain.py (a row more than 10 minutes ahead is ignored)."""
+    series = hydro.parse_station(_station_xml(
+        ("202611150800", "1.45"),   # 07:00 UTC, 20 minutes old
+        ("202611150829", "9.0"),    # 07:29 UTC, 9 minutes ahead: tolerated
+        ("202611150831", "9.1"),    # 07:31 UTC, 11 minutes ahead: ignored
+        ("999912312300", "9.2"),    # year 9999: ignored
+    )).level_series()
+    kept = hydro.without_future(series, NOW)
+    assert [s.value for s in kept.samples] == [1.45, 9.0]
+    assert series is not kept and len(series.samples) == 4  # the input is not modified
+
+
+def test_without_future_returns_the_same_series_when_nothing_is_ahead():
+    """Normal data are left alone (the same object comes back)."""
+    series = hydro.parse_station(_station_xml(("202611150750", "1.40"), ("202611150800", "1.45"))).level_series()
+    assert hydro.without_future(series, NOW) is series
+    assert hydro.without_future(None, NOW) is None
+
+
+def test_a_future_sample_never_becomes_the_reading():
+    """RC-02: evaluate() on the filtered series reports the last real sample as valid and current."""
+    series = hydro.parse_station(_station_xml(
+        ("202611150800", "1.45"), ("999912312300", "1.5"))).level_series()
+    reading = hydro.evaluate(hydro.without_future(series, NOW), NOW)
+    assert reading.level == 1.45
+    assert reading.observed_at == datetime(2026, 11, 15, 7, 0, tzinfo=UTC)
+    assert reading.age_minutes == 20.0
+    # the unfiltered series is the bug: negative age, a future "newest" observation
+    poisoned = hydro.evaluate(series, NOW)
+    assert poisoned.observed_at.year == 9999
+    assert poisoned.age_minutes < 0
+
+
+def test_a_series_made_only_of_future_samples_has_no_valid_sample():
+    """RC-02: nothing usable is left, so the station is not read as fresh."""
+    series = hydro.parse_station(_station_xml(("999912312300", "1.5"))).level_series()
+    assert hydro.last_valid_sample(hydro.without_future(series, NOW)) is None

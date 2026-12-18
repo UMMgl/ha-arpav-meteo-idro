@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta, timezone
 from typing import TYPE_CHECKING, TypedDict, cast
 
@@ -253,9 +253,30 @@ def parse_instant(raw: str | None) -> datetime | None:
         return None
     try:
         local = datetime.strptime(raw.strip(), "%Y%m%d%H%M")
-    except ValueError:
+        return local.replace(tzinfo=ARPAV_TZ).astimezone(UTC)
+    except (ValueError, OverflowError):
+        # OverflowError: "000101010000" is a valid date that has no UTC equivalent
         return None
-    return local.replace(tzinfo=ARPAV_TZ).astimezone(UTC)
+
+
+FUTURE_TOLERANCE = timedelta(minutes=10)
+"""A sample stamped later than ``now`` plus this is ignored (same rule as the rain series).
+
+ARPAV publishes a sample some minutes after its time, so a real one is never in the
+future: a sample that is would otherwise become the newest observation and, being
+newer than every later correct file, freeze the station.
+"""
+
+
+def without_future(series: HydroSeries | None, now: datetime) -> HydroSeries | None:
+    """Return the series without the samples later than ``now`` plus the tolerance."""
+    if series is None:
+        return None
+    latest_possible = now + FUTURE_TOLERANCE
+    samples = [s for s in series.samples if s.observed_at <= latest_possible]
+    if len(samples) == len(series.samples):
+        return series
+    return replace(series, samples=samples)
 
 
 def _float(text: str | None) -> float | None:

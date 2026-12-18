@@ -155,7 +155,9 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
                 state.acquisition_status = "fetch_error"
                 state.error = str(err) or type(err).__name__
             else:
-                series = data.level_series(meta.get("sensor_id"))
+                # a sample dated in the future is never the newest observation
+                now = dt_util.utcnow()
+                series = hydro.without_future(data.level_series(meta.get("sensor_id")), now)
                 state.acquisition_status = _acquisition_status(series, previous)
                 if state.acquisition_status == "ok":
                     state.data, state.series = data, series
@@ -163,7 +165,7 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
                 elif state.series is None:
                     state.data, state.series = data, series
                 # the discharge is accepted on its own: only an older copy of the file is ignored
-                flow = data.flow_series()
+                flow = hydro.without_future(data.flow_series(), now)
                 latest, kept = hydro.last_valid_sample(flow), hydro.last_valid_sample(state.flow)
                 if not (latest and kept and latest.observed_at < kept.observed_at):
                     state.flow = flow

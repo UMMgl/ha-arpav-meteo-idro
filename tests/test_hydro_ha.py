@@ -830,3 +830,35 @@ async def test_config_flow_without_home_keeps_the_alphabetical_rivers(
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"river": "Bacchiglione"})
     assert all(" km" not in o["label"] for o in _select_options(result, "stations"))
+
+
+async def test_a_future_sample_does_not_freeze_the_station(enable_custom_integrations, hass, arpav, freezer):
+    """RC-02: a file with a sample dated in the future is ignored and the next correct file is accepted."""
+    freezer.move_to(NOW)
+    entry = _entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data.coordinator
+    initial = coordinator.data["287"]
+    healthy = {key: state.data for key, state in coordinator.data.items() if key != "287"}
+    poisoned = replace(initial.series, samples=[
+        *initial.series.samples,
+        replace(initial.series.samples[-1], observed_at=datetime(9999, 12, 31, 22, 0, tzinfo=UTC), value=1.5),
+    ])
+    responses = iter([replace(initial.data, series=[poisoned]), initial.data])
+
+    async def fetch(meta):
+        return next(responses) if meta["id"] == "287" else healthy[meta["id"]]
+
+    with patch.object(coordinator, "_async_fetch_station", side_effect=fetch):
+        freezer.move_to(NOW + timedelta(minutes=5))
+        await coordinator.async_refresh()
+        state = coordinator.data["287"]
+        assert state.reading.observed_at == initial.reading.observed_at
+        assert state.reading.age_minutes > 0
+        assert all(s.observed_at.year != 9999 for s in state.series.samples)
+        freezer.move_to(NOW + timedelta(minutes=10))
+        await coordinator.async_refresh()
+        assert coordinator.data["287"].acquisition_status == "ok"
+        assert coordinator.data["287"].reading.level == initial.reading.level
