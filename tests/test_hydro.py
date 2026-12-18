@@ -697,3 +697,44 @@ def test_a_series_made_only_of_future_samples_has_no_valid_sample():
     """RC-02: nothing usable is left, so the station is not read as fresh."""
     series = hydro.parse_station(_station_xml(("999912312300", "1.5"))).level_series()
     assert hydro.last_valid_sample(hydro.without_future(series, NOW)) is None
+
+
+def _two_real_samples():
+    """Real samples at 07:50 and 08:00 solar time (06:50 and 07:00 UTC), 30 and 20 minutes old at NOW."""
+    return hydro.parse_station(_station_xml(("202611150750", "1.40"), ("202611150800", "1.45"))).level_series()
+
+
+def test_a_stale_run_instant_is_ignored_and_the_real_samples_stay():
+    """A cached header, days old, must not drop genuine samples: only the clock bound applies."""
+    series = _two_real_samples()
+    stale = datetime(2026, 11, 14, 7, 18, tzinfo=UTC)
+    assert hydro.without_future(series, NOW, stale) is series
+    assert hydro.run_instant_only_drops(series, NOW, stale) == 0
+
+
+def test_a_stale_run_instant_still_leaves_the_clock_bound():
+    """Ignoring the header does not accept a future sample."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), ("999912312300", "9.0"))).level_series()
+    stale = datetime(2026, 11, 14, 7, 18, tzinfo=UTC)
+    assert [s.value for s in hydro.without_future(series, NOW, stale).samples] == [1.45]
+
+
+def test_a_run_instant_one_hour_behind_is_believed_and_reported():
+    """A header written in UTC (one hour behind the solar samples) is plausible, so it applies.
+
+    This is declared behaviour: the samples after header + 10 minutes are dropped and
+    ``run_instant_only_drops`` counts them, so the coordinator can log the disagreement.
+    """
+    series = _two_real_samples()
+    utc_header = datetime(2026, 11, 15, 6, 18, tzinfo=UTC)  # 07:18 written in UTC, read as 07:18 solar
+    assert hydro.without_future(series, NOW, utc_header).samples == []
+    assert hydro.run_instant_only_drops(series, NOW, utc_header) == 2
+
+
+def test_a_consistent_header_drops_nothing_and_reports_nothing():
+    """The normal file (run 08:18 solar, last sample 08:00): nothing is dropped, nothing is reported."""
+    series = _two_real_samples()
+    assert hydro.without_future(series, NOW, GENERATED) is series
+    assert hydro.run_instant_only_drops(series, NOW, GENERATED) == 0
+    assert hydro.run_instant_only_drops(None, NOW, GENERATED) == 0
+    assert hydro.run_instant_only_drops(series, NOW, None) == 0

@@ -870,3 +870,36 @@ async def test_a_future_sample_does_not_freeze_the_station(enable_custom_integra
         assert coordinator.data["287"].acquisition_status == "ok"
         assert coordinator.data["287"].reading.level == initial.reading.level
         assert coordinator.data["287"].flow.samples[-1].observed_at == flow.samples[-1].observed_at
+
+
+async def test_the_coordinator_gives_the_run_instant_to_the_filter(
+    enable_custom_integrations, hass, arpav, freezer, caplog,
+):
+    """A sample 20 minutes after the run instant is ignored (and logged), though within the 2 hour clock bound.
+
+    Only the run-instant bound can drop it: without ``data.generated_at`` in the coordinator it would stay.
+    """
+    caplog.set_level("DEBUG", logger="custom_components.arpav_meteo_idro.hydro_coordinator")
+    freezer.move_to(NOW)
+    entry = _entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data.coordinator
+    initial = coordinator.data["287"]
+    healthy = {key: state.data for key, state in coordinator.data.items() if key != "287"}
+    assert initial.data.generated_at == datetime(2026, 11, 15, 7, 18, tzinfo=UTC)
+    ahead = replace(
+        initial.series.samples[-1], observed_at=initial.data.generated_at + timedelta(minutes=20), value=1.99,
+    )
+    response = replace(initial.data, series=[replace(initial.series, samples=[*initial.series.samples, ahead])])
+
+    async def fetch(meta):
+        return response if meta["id"] == "287" else healthy[meta["id"]]
+
+    with patch.object(coordinator, "_async_fetch_station", side_effect=fetch):
+        freezer.move_to(NOW + timedelta(minutes=5))
+        await coordinator.async_refresh()
+    assert coordinator.data["287"].reading.level == initial.reading.level
+    assert all(s.value != 1.99 for s in coordinator.data["287"].series.samples)
+    assert "the header and the samples disagree" in caplog.text

@@ -279,23 +279,53 @@ sample can freeze a station for two hours at most.
 """
 
 
+def _run_instant_limit(now: datetime, generated_at: datetime | None) -> datetime | None:
+    """Return the latest sample time the run instant allows, or None when it cannot be trusted.
+
+    The run instant is only believed when it is within ``CLOCK_TOLERANCE`` of the clock: a
+    stale header (cached, or from an old file) would otherwise drop every genuine sample.
+    """
+    if generated_at is None or abs(generated_at - now) > CLOCK_TOLERANCE:
+        return None
+    return generated_at + FUTURE_TOLERANCE
+
+
 def without_future(
     series: HydroSeries | None, now: datetime, generated_at: datetime | None = None,
 ) -> HydroSeries | None:
     """Return the series without the samples that cannot have been published yet.
 
     A sample is dropped when it is later than ``now`` plus ``CLOCK_TOLERANCE`` or, when
-    the file gives its run instant, later than ``generated_at`` plus ``FUTURE_TOLERANCE``.
+    the file gives a plausible run instant, later than ``generated_at`` plus
+    ``FUTURE_TOLERANCE``. A run instant farther than ``CLOCK_TOLERANCE`` from the clock is
+    ignored, as if the file had none.
     """
     if series is None:
         return None
     latest_possible = now + CLOCK_TOLERANCE
-    if generated_at is not None:
-        latest_possible = min(latest_possible, generated_at + FUTURE_TOLERANCE)
+    header_limit = _run_instant_limit(now, generated_at)
+    if header_limit is not None:
+        latest_possible = min(latest_possible, header_limit)
     samples = [s for s in series.samples if s.observed_at <= latest_possible]
     if len(samples) == len(series.samples):
         return series
     return replace(series, samples=samples)
+
+
+def run_instant_only_drops(
+    series: HydroSeries | None, now: datetime, generated_at: datetime | None,
+) -> int:
+    """Count the samples the run instant drops and the clock bound alone would keep.
+
+    A non-zero count on a real station means the header and the samples disagree (a stale
+    header, or another time convention): the coordinator logs it, so that a change in the
+    ARPAV format shows up at once instead of as a silent station.
+    """
+    header_limit = _run_instant_limit(now, generated_at)
+    if series is None or header_limit is None:
+        return 0
+    clock_limit = now + CLOCK_TOLERANCE
+    return sum(1 for s in series.samples if header_limit < s.observed_at <= clock_limit)
 
 
 def _float(text: str | None) -> float | None:

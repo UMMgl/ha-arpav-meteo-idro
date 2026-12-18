@@ -157,8 +157,13 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
             else:
                 # a sample dated in the future is never the newest observation
                 now = dt_util.utcnow()
-                series = hydro.without_future(
-                    data.level_series(meta.get("sensor_id")), now, data.generated_at)
+                raw_series = data.level_series(meta.get("sensor_id"))
+                series = hydro.without_future(raw_series, now, data.generated_at)
+                if dropped := hydro.run_instant_only_drops(raw_series, now, data.generated_at):
+                    _LOGGER.debug(
+                        "ARPAV station %s: %d sample(s) later than the file's run instant plus 10 minutes "
+                        "were ignored (run instant %s, clock %s): the header and the samples disagree",
+                        meta["id"], dropped, data.generated_at, now)
                 state.acquisition_status = _acquisition_status(series, previous)
                 if state.acquisition_status == "ok":
                     state.data, state.series = data, series
