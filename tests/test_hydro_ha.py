@@ -439,7 +439,7 @@ async def test_an_unchanged_poll_writes_only_the_status_sensor(enable_custom_int
     assert all(entity_ids.values())
     events = async_capture_events(hass, "state_changed")
 
-    for minutes in (5, 10):
+    for minutes in (3, 4):
         events.clear()
         freezer.move_to(NOW + timedelta(minutes=minutes))
         await coordinator.async_refresh()
@@ -902,7 +902,7 @@ async def test_the_coordinator_gives_the_run_instant_to_the_filter(
         return response if meta["id"] == "287" else healthy[meta["id"]]
 
     with patch.object(coordinator, "_async_fetch_station", side_effect=fetch):
-        for minutes in (5, 10):
+        for minutes in (3, 4):
             freezer.move_to(NOW + timedelta(minutes=minutes))
             await coordinator.async_refresh()
     state = coordinator.data["287"]
