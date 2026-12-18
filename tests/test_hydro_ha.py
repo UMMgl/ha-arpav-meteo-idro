@@ -439,7 +439,7 @@ async def test_an_unchanged_poll_writes_only_the_status_sensor(enable_custom_int
     assert all(entity_ids.values())
     events = async_capture_events(hass, "state_changed")
 
-    for minutes in (3, 4):
+    for minutes in (5, 10):
         events.clear()
         freezer.move_to(NOW + timedelta(minutes=minutes))
         await coordinator.async_refresh()
