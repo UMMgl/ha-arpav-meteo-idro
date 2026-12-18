@@ -117,6 +117,8 @@ not relied on for these files: it is not verified that it updates hashed
 compiled files consistently, so review any Dependabot pull request that touches
 them and regenerate the file with `uv` before merging.
 
+`requirements_runtime.txt` is the exception: it is written by hand and is used only by the release workflow, to build the SBOM of the runtime requirement. It pins `defusedxml` with the version and hashes of `requirements_release.txt`; when `defusedxml` changes, copy both from there (`tests/test_requirements_runtime.py` fails if the file, the manifest and `requirements_release.txt` disagree).
+
 pip-audit runs on every `requirements*.txt` file and on the `requirements` of
 `manifest.json` in each CI run and every Monday; a finding fails the check and is
 either fixed by upgrading or listed here with the reason. An accepted finding
