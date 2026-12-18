@@ -875,11 +875,13 @@ async def test_a_future_sample_does_not_freeze_the_station(enable_custom_integra
 async def test_the_coordinator_gives_the_run_instant_to_the_filter(
     enable_custom_integrations, hass, arpav, freezer, caplog,
 ):
-    """A sample 20 minutes after the run instant is ignored (and logged), though within the 2 hour clock bound.
+    """A sample 20 minutes after the run instant, and ahead of the clock, is ignored and reported once.
 
-    Only the run-instant bound can drop it: without ``data.generated_at`` in the coordinator it would stay.
+    It is inside the 2 hour clock bound, so only the run-instant bound can drop it: without
+    ``data.generated_at`` in the coordinator it would stay. The level and the discharge are
+    both reported, once each, however many files carry the same sample.
     """
-    caplog.set_level("DEBUG", logger="custom_components.arpav_meteo_idro.hydro_coordinator")
+    caplog.set_level("WARNING", logger="custom_components.arpav_meteo_idro.hydro_coordinator")
     freezer.move_to(NOW)
     entry = _entry()
     entry.add_to_hass(hass)
@@ -892,14 +894,21 @@ async def test_the_coordinator_gives_the_run_instant_to_the_filter(
     ahead = replace(
         initial.series.samples[-1], observed_at=initial.data.generated_at + timedelta(minutes=20), value=7.77,
     )
-    response = replace(initial.data, series=[replace(initial.series, samples=[*initial.series.samples, ahead])])
+    level = replace(initial.series, samples=[*initial.series.samples, ahead])
+    flow = replace(initial.series, sensor_id="9", type=hydro.TYPE_FLOW, samples=[*initial.series.samples, ahead])
+    response = replace(initial.data, series=[level, flow])
 
     async def fetch(meta):
         return response if meta["id"] == "287" else healthy[meta["id"]]
 
     with patch.object(coordinator, "_async_fetch_station", side_effect=fetch):
-        freezer.move_to(NOW + timedelta(minutes=5))
-        await coordinator.async_refresh()
-    assert coordinator.data["287"].reading.level == initial.reading.level
-    assert all(s.value != 7.77 for s in coordinator.data["287"].series.samples)
-    assert "the header and the samples disagree" in caplog.text
+        for minutes in (5, 10):
+            freezer.move_to(NOW + timedelta(minutes=minutes))
+            await coordinator.async_refresh()
+    state = coordinator.data["287"]
+    assert state.reading.level == initial.reading.level
+    assert all(s.value != 7.77 for s in state.series.samples)
+    assert all(s.value != 7.77 for s in state.flow.samples)
+    messages = [r.getMessage() for r in caplog.records if "run instant" in r.getMessage()]
+    assert len(messages) == 2  # once for the level, once for the discharge, not once per refresh
+    assert any(" level sample" in m for m in messages) and any(" discharge sample" in m for m in messages)

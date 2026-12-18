@@ -602,21 +602,39 @@ NOW = datetime(2026, 11, 15, 7, 20, tzinfo=UTC)  # 08:20 solar time
 GENERATED = datetime(2026, 11, 15, 7, 18, tzinfo=UTC)  # ISTANTERUN 08:18 solar time
 
 
+AHEAD = datetime(2026, 11, 15, 7, 50, tzinfo=UTC)  # a run instant 30 minutes ahead of NOW (summer-like file)
+
+
 @pytest.mark.parametrize(
     ("instant", "kept"),
     [
-        ("202611150827", True),   # run instant + 9 minutes
-        ("202611150828", True),   # run instant + 10 minutes exactly: kept (<=, as in rain.py)
-        ("202611150829", False),  # run instant + 11 minutes
+        ("202611150859", True),   # run instant + 9 minutes
+        ("202611150900", True),   # run instant + 10 minutes exactly: kept (<=, as in rain.py)
+        ("202611150901", False),  # run instant + 11 minutes, and 41 minutes ahead of the clock
         ("999912312300", False),  # year 9999
     ],
 )
 def test_without_future_boundary_against_the_run_instant(instant, kept):
-    """RC-02: a sample later than the run instant plus 10 minutes was never published."""
+    """RC-02: past the run instant plus 10 minutes, and ahead of the clock, a sample was never published."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), (instant, "9.0"))).level_series()
+    result = hydro.without_future(series, NOW, AHEAD)
+    assert [s.value for s in result.samples] == ([1.45, 9.0] if kept else [1.45])
+    assert len(series.samples) == 2  # the input is not modified
+
+
+@pytest.mark.parametrize(
+    ("instant", "kept"),
+    [
+        ("202611150829", True),   # 07:29 UTC: 9 minutes ahead of the clock, after the 07:18 run instant + 10
+        ("202611150830", True),   # clock + 10 minutes exactly: kept
+        ("202611150831", False),  # clock + 11 minutes, run instant + 13: a future sample
+    ],
+)
+def test_the_run_instant_never_drops_what_is_not_ahead_of_the_clock(instant, kept):
+    """A sample up to clock + 10 minutes stays whatever the header says (RC-02 follow-up)."""
     series = hydro.parse_station(_station_xml(("202611150800", "1.45"), (instant, "9.0"))).level_series()
     result = hydro.without_future(series, NOW, GENERATED)
     assert [s.value for s in result.samples] == ([1.45, 9.0] if kept else [1.45])
-    assert len(series.samples) == 2  # the input is not modified
 
 
 @pytest.mark.parametrize(
@@ -719,16 +737,23 @@ def test_a_stale_run_instant_still_leaves_the_clock_bound():
     assert [s.value for s in hydro.without_future(series, NOW, stale).samples] == [1.45]
 
 
-def test_a_run_instant_one_hour_behind_is_believed_and_reported():
-    """A header written in UTC (one hour behind the solar samples) is plausible, so it applies.
-
-    This is declared behaviour: the samples after header + 10 minutes are dropped and
-    ``run_instant_only_drops`` counts them, so the coordinator can log the disagreement.
-    """
+def test_a_run_instant_one_hour_behind_keeps_the_recent_samples():
+    """A header written in UTC (one hour behind the solar samples) must not hide recent data."""
     series = _two_real_samples()
     utc_header = datetime(2026, 11, 15, 6, 18, tzinfo=UTC)  # 07:18 written in UTC, read as 07:18 solar
-    assert hydro.without_future(series, NOW, utc_header).samples == []
-    assert hydro.run_instant_only_drops(series, NOW, utc_header) == 2
+    assert hydro.without_future(series, NOW, utc_header) is series
+    assert hydro.run_instant_only_drops(series, NOW, utc_header) == 0
+
+
+def test_a_run_instant_one_hour_behind_still_drops_a_future_sample():
+    """With that same header, a sample genuinely ahead of the clock is still ignored and counted."""
+    series = hydro.parse_station(_station_xml(
+        ("202611150750", "1.40"), ("202611150800", "1.45"),
+        ("202611150950", "9.0"),  # 08:50 UTC: 1 h 30 ahead of the clock, inside the 2 hour bound
+    )).level_series()
+    utc_header = datetime(2026, 11, 15, 6, 18, tzinfo=UTC)
+    assert [s.value for s in hydro.without_future(series, NOW, utc_header).samples] == [1.40, 1.45]
+    assert hydro.run_instant_only_drops(series, NOW, utc_header) == 1
 
 
 def test_a_consistent_header_drops_nothing_and_reports_nothing():
