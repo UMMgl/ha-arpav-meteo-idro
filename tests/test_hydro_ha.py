@@ -846,7 +846,12 @@ async def test_a_future_sample_does_not_freeze_the_station(enable_custom_integra
         *initial.series.samples,
         replace(initial.series.samples[-1], observed_at=datetime(9999, 12, 31, 22, 0, tzinfo=UTC), value=1.5),
     ])
-    responses = iter([replace(initial.data, series=[poisoned]), initial.data])
+    flow = replace(initial.series, sensor_id="9", type=hydro.TYPE_FLOW)
+    poisoned_flow = replace(flow, sensor_id="9", samples=poisoned.samples)
+    responses = iter([
+        replace(initial.data, series=[poisoned, poisoned_flow]),
+        replace(initial.data, series=[initial.series, flow]),
+    ])
 
     async def fetch(meta):
         return next(responses) if meta["id"] == "287" else healthy[meta["id"]]
@@ -858,7 +863,10 @@ async def test_a_future_sample_does_not_freeze_the_station(enable_custom_integra
         assert state.reading.observed_at == initial.reading.observed_at
         assert state.reading.age_minutes > 0
         assert all(s.observed_at.year != 9999 for s in state.series.samples)
+        # the discharge is filtered too, so a later correct file is not discarded as older
+        assert all(s.observed_at.year != 9999 for s in state.flow.samples)
         freezer.move_to(NOW + timedelta(minutes=10))
         await coordinator.async_refresh()
         assert coordinator.data["287"].acquisition_status == "ok"
         assert coordinator.data["287"].reading.level == initial.reading.level
+        assert coordinator.data["287"].flow.samples[-1].observed_at == flow.samples[-1].observed_at

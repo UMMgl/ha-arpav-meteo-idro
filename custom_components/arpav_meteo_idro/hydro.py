@@ -260,19 +260,38 @@ def parse_instant(raw: str | None) -> datetime | None:
 
 
 FUTURE_TOLERANCE = timedelta(minutes=10)
-"""A sample stamped later than ``now`` plus this is ignored (same rule as the rain series).
+"""A sample stamped later than the file's own run instant plus this is ignored.
 
-ARPAV publishes a sample some minutes after its time, so a real one is never in the
-future: a sample that is would otherwise become the newest observation and, being
-newer than every later correct file, freeze the station.
+ARPAV publishes a sample some minutes after its time, so a real one is never later
+than the instant the file was generated (``ISTANTERUN``, written in the same time
+convention as the samples). A sample that is would otherwise become the newest
+observation and, being newer than every later correct file, freeze the station.
+"""
+
+CLOCK_TOLERANCE = timedelta(hours=2)
+"""A sample stamped later than the Home Assistant clock plus this is ignored.
+
+This bound does not depend on the ARPAV time convention. The parser assumes a fixed
+UTC+01:00; if ARPAV stamped summer data in local time (UTC+02:00, not seen in the
+fixtures, all of November), genuine samples would be at most about one hour ahead of
+the clock, and they must not be dropped. It also bounds a bad run instant: a spurious
+sample can freeze a station for two hours at most.
 """
 
 
-def without_future(series: HydroSeries | None, now: datetime) -> HydroSeries | None:
-    """Return the series without the samples later than ``now`` plus the tolerance."""
+def without_future(
+    series: HydroSeries | None, now: datetime, generated_at: datetime | None = None,
+) -> HydroSeries | None:
+    """Return the series without the samples that cannot have been published yet.
+
+    A sample is dropped when it is later than ``now`` plus ``CLOCK_TOLERANCE`` or, when
+    the file gives its run instant, later than ``generated_at`` plus ``FUTURE_TOLERANCE``.
+    """
     if series is None:
         return None
-    latest_possible = now + FUTURE_TOLERANCE
+    latest_possible = now + CLOCK_TOLERANCE
+    if generated_at is not None:
+        latest_possible = min(latest_possible, generated_at + FUTURE_TOLERANCE)
     samples = [s for s in series.samples if s.observed_at <= latest_possible]
     if len(samples) == len(series.samples):
         return series

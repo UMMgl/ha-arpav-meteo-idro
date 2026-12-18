@@ -599,17 +599,77 @@ def test_an_overflowing_run_instant_is_none():
 NOW = datetime(2026, 11, 15, 7, 20, tzinfo=UTC)  # 08:20 solar time
 
 
-def test_without_future_drops_samples_after_now_plus_ten_minutes():
-    """RC-02: same rule as rain.py (a row more than 10 minutes ahead is ignored)."""
-    series = hydro.parse_station(_station_xml(
-        ("202611150800", "1.45"),   # 07:00 UTC, 20 minutes old
-        ("202611150829", "9.0"),    # 07:29 UTC, 9 minutes ahead: tolerated
-        ("202611150831", "9.1"),    # 07:31 UTC, 11 minutes ahead: ignored
-        ("999912312300", "9.2"),    # year 9999: ignored
-    )).level_series()
-    kept = hydro.without_future(series, NOW)
-    assert [s.value for s in kept.samples] == [1.45, 9.0]
-    assert series is not kept and len(series.samples) == 4  # the input is not modified
+GENERATED = datetime(2026, 11, 15, 7, 18, tzinfo=UTC)  # ISTANTERUN 08:18 solar time
+
+
+@pytest.mark.parametrize(
+    ("instant", "kept"),
+    [
+        ("202611150827", True),   # run instant + 9 minutes
+        ("202611150828", True),   # run instant + 10 minutes exactly: kept (<=, as in rain.py)
+        ("202611150829", False),  # run instant + 11 minutes
+        ("999912312300", False),  # year 9999
+    ],
+)
+def test_without_future_boundary_against_the_run_instant(instant, kept):
+    """RC-02: a sample later than the run instant plus 10 minutes was never published."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), (instant, "9.0"))).level_series()
+    result = hydro.without_future(series, NOW, GENERATED)
+    assert [s.value for s in result.samples] == ([1.45, 9.0] if kept else [1.45])
+    assert len(series.samples) == 2  # the input is not modified
+
+
+@pytest.mark.parametrize(
+    ("instant", "kept"),
+    [
+        ("202611151019", True),   # 09:19 UTC, 1 h 59 min ahead of the clock
+        ("202611151021", False),  # 2 h 01 min ahead of the clock
+    ],
+)
+def test_without_future_boundary_against_the_clock_without_a_run_instant(instant, kept):
+    """Without ISTANTERUN only the clock bound applies: 2 hours, whatever the ARPAV time convention."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), (instant, "9.0"))).level_series()
+    result = hydro.without_future(series, NOW)
+    assert [s.value for s in result.samples] == ([1.45, 9.0] if kept else [1.45])
+
+
+def test_a_far_future_run_instant_does_not_widen_the_clock_bound():
+    """A bad ISTANTERUN cannot vouch for a bad sample: the clock bound still applies."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), ("999912312300", "9.0"))).level_series()
+    far = datetime(9999, 12, 31, 22, 0, tzinfo=UTC)
+    assert [s.value for s in hydro.without_future(series, NOW, far).samples] == [1.45]
+
+
+def test_summer_data_stamped_in_local_time_are_not_dropped():
+    """If ARPAV wrote UTC+2 in summer, fresh samples look about an hour ahead: they must stay.
+
+    The 12:05 UTC sample is stamped 14:05 (CEST) and read as 13:05 UTC, 65 minutes ahead of the
+    clock; the run instant (14:10) shifts the same way, so the file is self-consistent.
+    """
+    now = datetime(2026, 7, 15, 12, 0, tzinfo=UTC)
+    document = (
+        '<?xml version="1.0"?><CONTENITORE><ISTANTERUN>202607151410</ISTANTERUN>'
+        "<STAZIONE><IDSTAZ>1</IDSTAZ><SENSORE><ID>1</ID><TYPE>LIVIDRO</TYPE>"
+        '<DATI ISTANTE="202607151355"><VM>1.40</VM></DATI><DATI ISTANTE="202607151405"><VM>1.45</VM></DATI>'
+        "</SENSORE></STAZIONE></CONTENITORE>"
+    )
+    data = hydro.parse_station(document)
+    series = hydro.without_future(data.level_series(), now, data.generated_at)
+    assert [s.value for s in series.samples] == [1.40, 1.45]
+    assert series.samples[-1].observed_at - now == timedelta(minutes=65)
+
+
+def test_the_discharge_series_is_filtered_like_the_level():
+    """RC-02: the PORTATA series goes through the same filter (the coordinator applies it to both)."""
+    document = (
+        '<?xml version="1.0"?><CONTENITORE><ISTANTERUN>202611150818</ISTANTERUN>'
+        "<STAZIONE><IDSTAZ>1</IDSTAZ><SENSORE><ID>9</ID><TYPE>PORTATA</TYPE>"
+        '<DATI ISTANTE="202611150800"><VM>55.0</VM></DATI><DATI ISTANTE="999912312300"><VM>99.0</VM></DATI>'
+        "</SENSORE></STAZIONE></CONTENITORE>"
+    )
+    data = hydro.parse_station(document)
+    flow = hydro.without_future(data.flow_series(), NOW, data.generated_at)
+    assert [s.value for s in flow.samples] == [55.0]
 
 
 def test_without_future_returns_the_same_series_when_nothing_is_ahead():
