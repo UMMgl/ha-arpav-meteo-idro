@@ -188,7 +188,9 @@ def test_parse_number_sentinels(raw):
 
 
 @FUZZ
-@given(st.one_of(st.none(), st.text(max_size=40)))
+@given(st.one_of(st.none(), st.text(max_size=40), st.from_regex(r"[0-9]{12}", fullmatch=True)))
+@example("000101010000")  # a valid date with no UTC equivalent: used to raise OverflowError (RC-03)
+@example("000101010059")
 def test_parse_instant_total(raw):
     """Parse instant total."""
     value = hydro.parse_instant(raw)

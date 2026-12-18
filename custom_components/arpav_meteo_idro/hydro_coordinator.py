@@ -97,6 +97,8 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the coordinator."""
         self.entry = entry
+        # (station, series kind) already reported as holding future samples
+        self._future_reported: set[tuple[str, str]] = set()
         self.river = entry.data.get(CONF_HYDRO_RIVER)
         stations = entry.options.get(CONF_HYDRO_STATIONS, [])
         stations_by_id = {meta["id"]: meta for meta in stations}
@@ -155,7 +157,11 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
                 state.acquisition_status = "fetch_error"
                 state.error = str(err) or type(err).__name__
             else:
-                series = data.level_series(meta.get("sensor_id"))
+                # a sample dated in the future is never the newest observation
+                now = dt_util.utcnow()
+                raw_series = data.level_series(meta.get("sensor_id"))
+                series = hydro.without_future(raw_series, now, data.generated_at)
+                self._report_future(meta["id"], "level", raw_series, series, now, data.generated_at)
                 state.acquisition_status = _acquisition_status(series, previous)
                 if state.acquisition_status == "ok":
                     state.data, state.series = data, series
@@ -163,7 +169,9 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
                 elif state.series is None:
                     state.data, state.series = data, series
                 # the discharge is accepted on its own: only an older copy of the file is ignored
-                flow = data.flow_series()
+                raw_flow = data.flow_series()
+                flow = hydro.without_future(raw_flow, now, data.generated_at)
+                self._report_future(meta["id"], "discharge", raw_flow, flow, now, data.generated_at)
                 latest, kept = hydro.last_valid_sample(flow), hydro.last_valid_sample(state.flow)
                 if not (latest and kept and latest.observed_at < kept.observed_at):
                     state.flow = flow
@@ -184,6 +192,22 @@ class HydroCoordinator(DataUpdateCoordinator[dict[str, HydroStationState]]):
         stale = self.stale_minutes or hydro.default_stale_minutes(state.series)
         state.reading = hydro.evaluate(state.series, dt_util.utcnow(), stale, self.trend_threshold)
         return state
+
+    def _report_future(
+        self, station_id: str, kind: str, raw: hydro.HydroSeries | None,
+        filtered: hydro.HydroSeries | None, now: datetime, generated_at: datetime | None,
+    ) -> None:
+        """Warn once when a series holds samples dated in the future, again after a clean file."""
+        key = (station_id, kind)
+        dropped = hydro.dropped_count(raw, filtered)
+        if not dropped:
+            self._future_reported.discard(key)
+        elif key not in self._future_reported:
+            self._future_reported.add(key)
+            _LOGGER.warning(
+                "ARPAV station %s: %d %s sample(s) dated in the future were ignored "
+                "(file run instant %s, clock %s)",
+                station_id, dropped, kind, generated_at, now)
 
     async def _async_fetch_station(self, meta: dict) -> hydro.HydroStationData:
         url = hydro.station_url(meta.get("link"), meta["id"])

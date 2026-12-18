@@ -830,3 +830,92 @@ async def test_config_flow_without_home_keeps_the_alphabetical_rivers(
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"river": "Bacchiglione"})
     assert all(" km" not in o["label"] for o in _select_options(result, "stations"))
+
+
+async def test_a_future_sample_does_not_freeze_the_station(
+    enable_custom_integrations, hass, arpav, freezer, caplog,
+):
+    """RC-02: a file with a sample dated in the future is ignored and the next correct file is accepted."""
+    freezer.move_to(NOW)
+    entry = _entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data.coordinator
+    initial = coordinator.data["287"]
+    healthy = {key: state.data for key, state in coordinator.data.items() if key != "287"}
+    poisoned = replace(initial.series, samples=[
+        *initial.series.samples,
+        replace(initial.series.samples[-1], observed_at=datetime(9999, 12, 31, 22, 0, tzinfo=UTC), value=1.5),
+    ])
+    caplog.set_level("WARNING", logger="custom_components.arpav_meteo_idro.hydro_coordinator")
+    flow = replace(initial.series, sensor_id="9", type=hydro.TYPE_FLOW)
+    poisoned_flow = replace(flow, sensor_id="9", samples=poisoned.samples)
+    responses = iter([
+        replace(initial.data, series=[poisoned, poisoned_flow]),
+        replace(initial.data, series=[initial.series, flow]),
+    ])
+
+    async def fetch(meta):
+        return next(responses) if meta["id"] == "287" else healthy[meta["id"]]
+
+    with patch.object(coordinator, "_async_fetch_station", side_effect=fetch):
+        freezer.move_to(NOW + timedelta(minutes=5))
+        await coordinator.async_refresh()
+        state = coordinator.data["287"]
+        assert state.reading.observed_at == initial.reading.observed_at
+        assert state.reading.age_minutes > 0
+        assert all(s.observed_at.year != 9999 for s in state.series.samples)
+        # the discharge is filtered too, so a later correct file is not discarded as older
+        assert all(s.observed_at.year != 9999 for s in state.flow.samples)
+        # the year 9999 sample is reported, for the level and for the discharge
+        messages = [r.getMessage() for r in caplog.records if "dated in the future" in r.getMessage()]
+        assert len(messages) == 2
+        assert any(" level sample" in m for m in messages) and any(" discharge sample" in m for m in messages)
+        freezer.move_to(NOW + timedelta(minutes=10))
+        await coordinator.async_refresh()
+        assert coordinator.data["287"].acquisition_status == "ok"
+        assert coordinator.data["287"].reading.level == initial.reading.level
+        assert coordinator.data["287"].flow.samples[-1].observed_at == flow.samples[-1].observed_at
+
+
+async def test_the_coordinator_gives_the_run_instant_to_the_filter(
+    enable_custom_integrations, hass, arpav, freezer, caplog,
+):
+    """A sample 20 minutes after the run instant, and ahead of the clock, is ignored and reported once.
+
+    It is inside the 2 hour clock bound, so only the run-instant bound can drop it: without
+    ``data.generated_at`` in the coordinator it would stay. The level and the discharge are
+    both reported, once each, however many files carry the same sample.
+    """
+    caplog.set_level("WARNING", logger="custom_components.arpav_meteo_idro.hydro_coordinator")
+    freezer.move_to(NOW)
+    entry = _entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data.coordinator
+    initial = coordinator.data["287"]
+    healthy = {key: state.data for key, state in coordinator.data.items() if key != "287"}
+    assert initial.data.generated_at == datetime(2026, 11, 15, 7, 18, tzinfo=UTC)
+    ahead = replace(
+        initial.series.samples[-1], observed_at=initial.data.generated_at + timedelta(minutes=20), value=7.77,
+    )
+    level = replace(initial.series, samples=[*initial.series.samples, ahead])
+    flow = replace(initial.series, sensor_id="9", type=hydro.TYPE_FLOW, samples=[*initial.series.samples, ahead])
+    response = replace(initial.data, series=[level, flow])
+
+    async def fetch(meta):
+        return response if meta["id"] == "287" else healthy[meta["id"]]
+
+    with patch.object(coordinator, "_async_fetch_station", side_effect=fetch):
+        for minutes in (3, 4):
+            freezer.move_to(NOW + timedelta(minutes=minutes))
+            await coordinator.async_refresh()
+    state = coordinator.data["287"]
+    assert state.reading.level == initial.reading.level
+    assert all(s.value != 7.77 for s in state.series.samples)
+    assert all(s.value != 7.77 for s in state.flow.samples)
+    messages = [r.getMessage() for r in caplog.records if "dated in the future" in r.getMessage()]
+    assert len(messages) == 2  # once for the level, once for the discharge, not once per refresh
+    assert any(" level sample" in m for m in messages) and any(" discharge sample" in m for m in messages)

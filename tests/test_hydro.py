@@ -560,3 +560,206 @@ def test_rivers_by_distance_on_the_registry_fixture():
     assert sorted(n for n, _ in result) == sorted(hydro.rivers(stations))
     assert [km for _, km in result] == sorted(km for _, km in result if km is not None) + \
         [None] * sum(km is None for _, km in result)
+
+
+# --- instants out of range and in the future (blind review RC-02, RC-03) -------------
+
+def _station_xml(*instants_and_values, level_id="1"):
+    rows = "".join(f'<DATI ISTANTE="{i}"><VM>{v}</VM></DATI>' for i, v in instants_and_values)
+    return (
+        '<?xml version="1.0" encoding="ISO-8859-1"?><CONTENITORE><STAZIONE><IDSTAZ>1</IDSTAZ>'
+        f"<SENSORE><ID>{level_id}</ID><TYPE>LIVIDRO</TYPE><FREQ>10</FREQ>"
+        "<GUARDIA1>1.0</GUARDIA1><GUARDIA2>2.0</GUARDIA2><GUARDIA3>3.0</GUARDIA3>"
+        f"{rows}</SENSORE></STAZIONE></CONTENITORE>"
+    ).encode("latin-1")
+
+
+@pytest.mark.parametrize("raw", ["000101010000", "000101010059"])
+def test_an_instant_with_no_utc_equivalent_is_malformed_not_an_exception(raw):
+    """RC-03: 0001-01-01 solar time is before the UTC minimum: None, not OverflowError."""
+    assert hydro.parse_instant(raw) is None
+
+
+def test_one_overflowing_instant_drops_only_that_sample():
+    """RC-03: the other samples of the same file are kept."""
+    data = hydro.parse_station(_station_xml(
+        ("000101010000", "9.9"), ("202611150750", "1.40"), ("202611150800", "1.45")))
+    assert [s.value for s in data.level_series().samples] == [1.40, 1.45]
+
+
+def test_an_overflowing_run_instant_is_none():
+    """RC-03: the same instant in the header elements gives None too."""
+    document = (
+        '<?xml version="1.0"?><CONTENITORE><ISTANTERUN>000101010000</ISTANTERUN>'
+        "<STAZIONE><IDSTAZ>1</IDSTAZ></STAZIONE></CONTENITORE>"
+    )
+    assert hydro.parse_station(document).generated_at is None
+
+
+NOW = datetime(2026, 11, 15, 7, 20, tzinfo=UTC)  # 08:20 solar time
+
+
+GENERATED = datetime(2026, 11, 15, 7, 18, tzinfo=UTC)  # ISTANTERUN 08:18 solar time
+
+
+AHEAD = datetime(2026, 11, 15, 7, 50, tzinfo=UTC)  # a run instant 30 minutes ahead of NOW (summer-like file)
+
+
+@pytest.mark.parametrize(
+    ("instant", "kept"),
+    [
+        ("202611150859", True),   # run instant + 9 minutes
+        ("202611150900", True),   # run instant + 10 minutes exactly: kept (<=, as in rain.py)
+        ("202611150901", False),  # run instant + 11 minutes, and 41 minutes ahead of the clock
+        ("999912312300", False),  # year 9999
+    ],
+)
+def test_without_future_boundary_against_the_run_instant(instant, kept):
+    """RC-02: past the run instant plus 10 minutes, and ahead of the clock, a sample was never published."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), (instant, "9.0"))).level_series()
+    result = hydro.without_future(series, NOW, AHEAD)
+    assert [s.value for s in result.samples] == ([1.45, 9.0] if kept else [1.45])
+    assert len(series.samples) == 2  # the input is not modified
+
+
+@pytest.mark.parametrize(
+    ("instant", "kept"),
+    [
+        ("202611150829", True),   # 07:29 UTC: 9 minutes ahead of the clock, after the 07:18 run instant + 10
+        ("202611150830", True),   # clock + 10 minutes exactly: kept
+        ("202611150831", False),  # clock + 11 minutes, run instant + 13: a future sample
+    ],
+)
+def test_the_run_instant_never_drops_what_is_not_ahead_of_the_clock(instant, kept):
+    """A sample up to clock + 10 minutes stays whatever the header says (RC-02 follow-up)."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), (instant, "9.0"))).level_series()
+    result = hydro.without_future(series, NOW, GENERATED)
+    assert [s.value for s in result.samples] == ([1.45, 9.0] if kept else [1.45])
+
+
+@pytest.mark.parametrize(
+    ("instant", "kept"),
+    [
+        ("202611151019", True),   # 09:19 UTC, 1 h 59 min ahead of the clock
+        ("202611151021", False),  # 2 h 01 min ahead of the clock
+    ],
+)
+def test_without_future_boundary_against_the_clock_without_a_run_instant(instant, kept):
+    """Without ISTANTERUN only the clock bound applies: 2 hours, whatever the ARPAV time convention."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), (instant, "9.0"))).level_series()
+    result = hydro.without_future(series, NOW)
+    assert [s.value for s in result.samples] == ([1.45, 9.0] if kept else [1.45])
+
+
+def test_a_far_future_run_instant_does_not_widen_the_clock_bound():
+    """A bad ISTANTERUN cannot vouch for a bad sample: the clock bound still applies."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), ("999912312300", "9.0"))).level_series()
+    far = datetime(9999, 12, 31, 22, 0, tzinfo=UTC)
+    assert [s.value for s in hydro.without_future(series, NOW, far).samples] == [1.45]
+
+
+def test_summer_data_stamped_in_local_time_are_not_dropped():
+    """If ARPAV wrote UTC+2 in summer, fresh samples look about an hour ahead: they must stay.
+
+    The 12:05 UTC sample is stamped 14:05 (CEST) and read as 13:05 UTC, 65 minutes ahead of the
+    clock; the run instant (14:10) shifts the same way, so the file is self-consistent.
+    """
+    now = datetime(2026, 7, 15, 12, 0, tzinfo=UTC)
+    document = (
+        '<?xml version="1.0"?><CONTENITORE><ISTANTERUN>202607151410</ISTANTERUN>'
+        "<STAZIONE><IDSTAZ>1</IDSTAZ><SENSORE><ID>1</ID><TYPE>LIVIDRO</TYPE>"
+        '<DATI ISTANTE="202607151355"><VM>1.40</VM></DATI><DATI ISTANTE="202607151405"><VM>1.45</VM></DATI>'
+        "</SENSORE></STAZIONE></CONTENITORE>"
+    )
+    data = hydro.parse_station(document)
+    series = hydro.without_future(data.level_series(), now, data.generated_at)
+    assert [s.value for s in series.samples] == [1.40, 1.45]
+    assert series.samples[-1].observed_at - now == timedelta(minutes=65)
+
+
+def test_the_discharge_series_is_filtered_like_the_level():
+    """RC-02: the PORTATA series goes through the same filter (the coordinator applies it to both)."""
+    document = (
+        '<?xml version="1.0"?><CONTENITORE><ISTANTERUN>202611150818</ISTANTERUN>'
+        "<STAZIONE><IDSTAZ>1</IDSTAZ><SENSORE><ID>9</ID><TYPE>PORTATA</TYPE>"
+        '<DATI ISTANTE="202611150800"><VM>55.0</VM></DATI><DATI ISTANTE="999912312300"><VM>99.0</VM></DATI>'
+        "</SENSORE></STAZIONE></CONTENITORE>"
+    )
+    data = hydro.parse_station(document)
+    flow = hydro.without_future(data.flow_series(), NOW, data.generated_at)
+    assert [s.value for s in flow.samples] == [55.0]
+
+
+def test_without_future_returns_the_same_series_when_nothing_is_ahead():
+    """Normal data are left alone (the same object comes back)."""
+    series = hydro.parse_station(_station_xml(("202611150750", "1.40"), ("202611150800", "1.45"))).level_series()
+    assert hydro.without_future(series, NOW) is series
+    assert hydro.without_future(None, NOW) is None
+
+
+def test_a_future_sample_never_becomes_the_reading():
+    """RC-02: evaluate() on the filtered series reports the last real sample as valid and current."""
+    series = hydro.parse_station(_station_xml(
+        ("202611150800", "1.45"), ("999912312300", "1.5"))).level_series()
+    reading = hydro.evaluate(hydro.without_future(series, NOW), NOW)
+    assert reading.level == 1.45
+    assert reading.observed_at == datetime(2026, 11, 15, 7, 0, tzinfo=UTC)
+    assert reading.age_minutes == 20.0
+    # the unfiltered series is the bug: negative age, a future "newest" observation
+    poisoned = hydro.evaluate(series, NOW)
+    assert poisoned.observed_at.year == 9999
+    assert poisoned.age_minutes < 0
+
+
+def test_a_series_made_only_of_future_samples_has_no_valid_sample():
+    """RC-02: nothing usable is left, so the station is not read as fresh."""
+    series = hydro.parse_station(_station_xml(("999912312300", "1.5"))).level_series()
+    assert hydro.last_valid_sample(hydro.without_future(series, NOW)) is None
+
+
+def _two_real_samples():
+    """Real samples at 07:50 and 08:00 solar time (06:50 and 07:00 UTC), 30 and 20 minutes old at NOW."""
+    return hydro.parse_station(_station_xml(("202611150750", "1.40"), ("202611150800", "1.45"))).level_series()
+
+
+def test_a_stale_run_instant_is_ignored_and_the_real_samples_stay():
+    """A cached header, days old, must not drop genuine samples: only the clock bound applies."""
+    series = _two_real_samples()
+    stale = datetime(2026, 11, 14, 7, 18, tzinfo=UTC)
+    assert hydro.without_future(series, NOW, stale) is series
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, stale)) == 0
+
+
+def test_a_stale_run_instant_still_leaves_the_clock_bound():
+    """Ignoring the header does not accept a future sample."""
+    series = hydro.parse_station(_station_xml(("202611150800", "1.45"), ("999912312300", "9.0"))).level_series()
+    stale = datetime(2026, 11, 14, 7, 18, tzinfo=UTC)
+    assert [s.value for s in hydro.without_future(series, NOW, stale).samples] == [1.45]
+
+
+def test_a_run_instant_one_hour_behind_keeps_the_recent_samples():
+    """A header written in UTC (one hour behind the solar samples) must not hide recent data."""
+    series = _two_real_samples()
+    utc_header = datetime(2026, 11, 15, 6, 18, tzinfo=UTC)  # 07:18 written in UTC, read as 07:18 solar
+    assert hydro.without_future(series, NOW, utc_header) is series
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, utc_header)) == 0
+
+
+def test_a_run_instant_one_hour_behind_still_drops_a_future_sample():
+    """With that same header, a sample genuinely ahead of the clock is still ignored and counted."""
+    series = hydro.parse_station(_station_xml(
+        ("202611150750", "1.40"), ("202611150800", "1.45"),
+        ("202611150950", "9.0"),  # 08:50 UTC: 1 h 30 ahead of the clock, inside the 2 hour bound
+    )).level_series()
+    utc_header = datetime(2026, 11, 15, 6, 18, tzinfo=UTC)
+    assert [s.value for s in hydro.without_future(series, NOW, utc_header).samples] == [1.40, 1.45]
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, utc_header)) == 1
+
+
+def test_a_consistent_header_drops_nothing_and_reports_nothing():
+    """The normal file (run 08:18 solar, last sample 08:00): nothing is dropped, nothing is reported."""
+    series = _two_real_samples()
+    assert hydro.without_future(series, NOW, GENERATED) is series
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, GENERATED)) == 0
+    assert hydro.dropped_count(None, hydro.without_future(None, NOW, GENERATED)) == 0
+    assert hydro.dropped_count(series, hydro.without_future(series, NOW, None)) == 0

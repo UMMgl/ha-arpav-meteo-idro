@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta, timezone
 from typing import TYPE_CHECKING, TypedDict, cast
 
@@ -253,9 +253,72 @@ def parse_instant(raw: str | None) -> datetime | None:
         return None
     try:
         local = datetime.strptime(raw.strip(), "%Y%m%d%H%M")
-    except ValueError:
+        return local.replace(tzinfo=ARPAV_TZ).astimezone(UTC)
+    except (ValueError, OverflowError):
+        # OverflowError: "000101010000" is a valid date that has no UTC equivalent
         return None
-    return local.replace(tzinfo=ARPAV_TZ).astimezone(UTC)
+
+
+FUTURE_TOLERANCE = timedelta(minutes=10)
+"""A sample stamped later than the file's own run instant plus this is ignored.
+
+ARPAV publishes a sample some minutes after its time, so a real one is never later
+than the instant the file was generated (``ISTANTERUN``, written in the same time
+convention as the samples). A sample that is would otherwise become the newest
+observation and, being newer than every later correct file, freeze the station.
+"""
+
+CLOCK_TOLERANCE = timedelta(hours=2)
+"""A sample stamped later than the Home Assistant clock plus this is ignored.
+
+This bound does not depend on the ARPAV time convention. The parser assumes a fixed
+UTC+01:00; if ARPAV stamped summer data in local time (UTC+02:00, not seen in the
+fixtures, all of November), genuine samples would be at most about one hour ahead of
+the clock, and they must not be dropped. It also bounds a bad run instant: a spurious
+sample can freeze a station for two hours at most.
+"""
+
+
+def _latest_possible(now: datetime, generated_at: datetime | None) -> datetime:
+    """Return the latest sample time that can have been published.
+
+    * the clock bound, ``now + CLOCK_TOLERANCE``, always applies;
+    * a plausible run instant (within ``CLOCK_TOLERANCE`` of the clock) tightens it to
+      ``generated_at + FUTURE_TOLERANCE``, but never below ``now + FUTURE_TOLERANCE``: the
+      run instant can only drop a sample that is also ahead of the clock. A header that is
+      stale, or in another time convention (for example UTC, one hour behind), therefore
+      cannot make recent samples disappear.
+    A run instant farther than ``CLOCK_TOLERANCE`` from the clock is ignored, as if absent.
+    """
+    latest = now + CLOCK_TOLERANCE
+    if generated_at is not None and abs(generated_at - now) <= CLOCK_TOLERANCE:
+        latest = min(latest, max(generated_at + FUTURE_TOLERANCE, now + FUTURE_TOLERANCE))
+    return latest
+
+
+def without_future(
+    series: HydroSeries | None, now: datetime, generated_at: datetime | None = None,
+) -> HydroSeries | None:
+    """Return the series without the samples that cannot have been published yet.
+
+    A sample is dropped when it is later than ``now`` plus ``CLOCK_TOLERANCE`` or, when
+    the file gives a plausible run instant, later than both ``generated_at`` plus
+    ``FUTURE_TOLERANCE`` and ``now`` plus ``FUTURE_TOLERANCE`` (see ``_latest_possible``).
+    """
+    if series is None:
+        return None
+    latest_possible = _latest_possible(now, generated_at)
+    samples = [s for s in series.samples if s.observed_at <= latest_possible]
+    if len(samples) == len(series.samples):
+        return series
+    return replace(series, samples=samples)
+
+
+def dropped_count(raw: HydroSeries | None, filtered: HydroSeries | None) -> int:
+    """Return how many samples ``without_future`` removed from ``raw``."""
+    if raw is None or filtered is None:
+        return 0
+    return len(raw.samples) - len(filtered.samples)
 
 
 def _float(text: str | None) -> float | None:
