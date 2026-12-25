@@ -36,8 +36,14 @@ TO_REDACT = {
     "title",
 }
 
-# shorter values (a zone number) would match unrelated parts of an error message
+# shorter values (a zone number) would match unrelated parts of an error message:
+# they are removed only from a request URL, by _URL_LOCATION
 _MIN_MESSAGE_VALUE = 4
+
+# the parameters of the ARPAV requests that carry a station or a zone, also when the
+# whole URL is percent-encoded in another one. The value need not be in the entry:
+# the night sky brightness is asked to the stations nearest to the user
+_URL_LOCATION = re.compile(r"(codseqst|zona)(=|%(?:25)*3D)[^&'\"\s%]+", re.IGNORECASE)
 
 
 def _location_values(value: Any) -> Iterator[str]:
@@ -53,8 +59,9 @@ def _location_values(value: Any) -> Iterator[str]:
 def _redact_message(message: str, entry: ConfigEntry) -> str:
     """Remove from an error message the values that are redacted elsewhere.
 
-    An error can name the station, or hold a request URL with its code.
+    An error can name the station, or hold a request URL with a station or a zone.
     """
+    message = _URL_LOCATION.sub(rf"\1\2{REDACTED}", message)
     values = {*_location_values(dict(entry.data)), *_location_values(dict(entry.options))}
     # "None" is how the options say that no station is chosen
     values = {v for v in values if len(v) >= _MIN_MESSAGE_VALUE and v != "None"}

@@ -111,8 +111,8 @@ async def test_weather_diagnostics_are_redacted(enable_custom_integrations, hass
     """The weather entry loses whatever locates the user, also in the options and in the error."""
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id="z1_s1", title="Padova (Pd) / Stazione di Legnaro (Pd)",
-        data={"comune_id": "c1", "comune_name": "Padova (Pd)", "zone_id": "z1", "zone_name": "Pianura centrale",
-              "station_id": "300000167", "station_name": "Legnaro (Pd)",
+        data={"comune_id": "c1", "comune_name": "Padova (Pd)", "zone_id": 13, "zone_name": "Pianura centrale",
+              "station_id": 300000167, "station_name": "Legnaro (Pd)",
               "station_latitude": 45.34, "station_longitude": 11.95},
         options={"update_interval": 10,
                  "observations": {"metar_station": "LIPU", "metar_fill_missing": True},
@@ -150,6 +150,19 @@ async def test_weather_diagnostics_are_redacted(enable_custom_integrations, hass
         "sensors_with_value": ["temperature"], "sensors_without_value": ["humidity"], "forecast_entries": 2,
     }
     assert "Padova" not in str(result) and "45.34" not in str(result) and "Legnaro" not in str(result)
+
+    # request URLs: the zone number, a brightness station that is not in the entry, and
+    # a URL percent-encoded in the one of a login page; the rest of the error is kept
+    for error, expected in (
+        ("200, url='https://a.it/v1/b?zona=13'", f"200, url='https://a.it/v1/b?zona={REDACTED}'"),
+        ("url='https://a.it/t?codseqst=300004340&x=1'", f"url='https://a.it/t?codseqst={REDACTED}&x=1'"),
+        ("https://p.it/login?u=https%3A%2F%2Fa.it%2Ft%3Fcodseqst%3D300004340%26x%3D1",
+         f"https://p.it/login?u=https%3A%2F%2Fa.it%2Ft%3Fcodseqst%3D{REDACTED}%26x%3D1"),
+        ("timeout after 13 s", "timeout after 13 s"),
+    ):
+        coordinator.last_exception = ValueError(error)
+        result = await async_get_config_entry_diagnostics(hass, entry)
+        assert result["coordinator"]["last_exception"] == f"ValueError: {expected}"
 
 
 async def test_deselected_station_loses_its_device(
