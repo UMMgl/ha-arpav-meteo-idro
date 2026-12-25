@@ -150,7 +150,7 @@ no longer matches a finding of that file (the package was upgraded or fixed).
   Monday. **Expires 2027-03-12.** Remove the entries (here and in the file) as soon
   as Home Assistant adopts a fixed orjson release and the locks move to it; the
   workflow fails once they no longer match.
-- **Pillow 13.0.0**: CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9, medium, published
+- **pillow 13.0.0**: CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9, medium, published
   2026-12-22): an `ImageMath` integer division or modulo of `INT32_MIN` by `-1`
   crashes the process. No fixed version exists, and Home Assistant (2026.11.1,
   2026.12.0 and 2026.12.3) requires `Pillow==13.0.0`. Accepted in
