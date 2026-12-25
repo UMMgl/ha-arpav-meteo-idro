@@ -78,8 +78,8 @@ parallel-updates. ➖ reauthentication-flow (public open data, no credentials).
 
 ## Gold
 
-✅ devices, diagnostics (config entry diagnostics for both entry types, coordinates and
-municipality redacted), docs-data-update, docs-examples (`examples/`),
+✅ devices, diagnostics (config entry diagnostics for both entry types, location data
+redacted), docs-data-update, docs-examples (`examples/`),
 docs-known-limitations, docs-supported-functions, docs-troubleshooting, docs-use-cases,
 entity-category, entity-device-class, entity-disabled-by-default (Observed at and Level
 change, new installations only), entity-translations, exception-translations,
