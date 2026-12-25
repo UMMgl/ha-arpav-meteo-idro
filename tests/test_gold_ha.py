@@ -108,18 +108,21 @@ async def test_hydro_diagnostics_report_the_last_fetch_error(enable_custom_integ
 
 
 async def test_weather_diagnostics_are_redacted(enable_custom_integrations, hass):
-    """The weather entry keeps the ids and loses the municipality and the coordinates."""
+    """The weather entry loses whatever locates the user, also in the options and in the error."""
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id="z1_s1", title="Padova (Pd) / Stazione di Legnaro (Pd)",
         data={"comune_id": "c1", "comune_name": "Padova (Pd)", "zone_id": "z1", "zone_name": "Pianura centrale",
-              "station_id": "s1", "station_name": "Legnaro (Pd)",
+              "station_id": "300000167", "station_name": "Legnaro (Pd)",
               "station_latitude": 45.34, "station_longitude": 11.95},
-        options={"update_interval": 10},
+        options={"update_interval": 10,
+                 "observations": {"metar_station": "LIPU", "metar_fill_missing": True},
+                 "air_quality": {"pm10_station": "500000149", "pm25_station": "None", "ozone_station": "500015021"}},
     )
     entry.add_to_hass(hass)
     coordinator = SimpleNamespace(
         last_update_success=True, last_update_success_time=datetime(2026, 11, 15, 7, 20, tzinfo=UTC),
-        update_interval=None, last_exception=None,
+        update_interval=None,
+        last_exception=ValueError("no data from station 300000167, url=/x?cod=300000167&n=3000001670"),
         data={"sensors": {"temperature": 12.3, "humidity": None}, "forecast": [{}, {}]},
     )
     entry.runtime_data = ArpavRuntimeData(coordinator)
@@ -128,11 +131,20 @@ async def test_weather_diagnostics_are_redacted(enable_custom_integrations, hass
 
     assert result["entry_type"] == "weather"
     data = result["entry"]["data"]
-    assert data["zone_id"] == "z1" and data["zone_name"] == "Pianura centrale"
-    for key in ("comune_id", "comune_name", "station_id", "station_name", "station_latitude", "station_longitude"):
+    for key in ("comune_id", "comune_name", "zone_id", "zone_name", "station_id", "station_name", "station_latitude", "station_longitude"):
         assert data[key] == REDACTED
     assert result["entry"]["title"] == REDACTED
-    assert result["entry"]["options"] == {"update_interval": 10}
+    assert result["entry"]["options"] == {
+        "update_interval": 10,
+        "observations": {"metar_station": REDACTED, "metar_fill_missing": True},
+        "air_quality": {"pm10_station": REDACTED, "pm25_station": REDACTED, "ozone_station": REDACTED},
+    }
+    # the error keeps its text and loses the station; a longer number is not touched
+    assert result["coordinator"]["last_exception"] == (
+        f"ValueError: no data from station {REDACTED}, url=/x?cod={REDACTED}&n=3000001670")
+    text = str(result)
+    for secret in ("Padova", "Legnaro", "Pianura centrale", "LIPU", "500000149", "500015021", "45.34", "11.95"):
+        assert secret not in text
     assert result["coordinator"]["last_update_success_time"] == "2026-11-15T07:20:00+00:00"
     assert result["data"] == {
         "sensors_with_value": ["temperature"], "sensors_without_value": ["humidity"], "forecast_entries": 2,

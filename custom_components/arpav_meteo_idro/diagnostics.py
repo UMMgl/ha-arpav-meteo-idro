@@ -4,16 +4,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+import re
 from typing import Any
 
-from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .hydro_coordinator import HydroCoordinator
 
-# whatever locates the user: the coordinates, the municipality and the nearest
-# weather station of the weather entry (the entry title is built from them)
+# whatever locates the user: the coordinates, the municipality, the forecast zone,
+# the weather station, the METAR aerodrome and the air quality stations of the
+# weather entry (the entry title is built from them). The river and the gauges of a
+# hydrometric entry stay: without them a report about a station is of no use
 TO_REDACT = {
     "latitude",
     "longitude",
@@ -23,15 +27,47 @@ TO_REDACT = {
     "station_name",
     "comune_id",
     "comune_name",
+    "zone_id",
+    "zone_name",
+    "metar_station",
+    "pm10_station",
+    "pm25_station",
+    "ozone_station",
     "title",
 }
+
+# shorter values (a zone number) would match unrelated parts of an error message
+_MIN_MESSAGE_VALUE = 4
+
+
+def _location_values(value: Any) -> Iterator[str]:
+    """Yield the values stored under a redacted key, at any depth."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in TO_REDACT and isinstance(item, (str, int, float)):
+                yield str(item)
+            else:
+                yield from _location_values(item)
+
+
+def _redact_message(message: str, entry: ConfigEntry) -> str:
+    """Remove from an error message the values that are redacted elsewhere.
+
+    An error can name the station, or hold a request URL with its code.
+    """
+    values = {*_location_values(dict(entry.data)), *_location_values(dict(entry.options))}
+    # "None" is how the options say that no station is chosen
+    values = {v for v in values if len(v) >= _MIN_MESSAGE_VALUE and v != "None"}
+    for value in sorted(values, key=len, reverse=True):
+        message = re.sub(rf"(?<!\w){re.escape(value)}(?!\w)", REDACTED, message)
+    return message
 
 
 def _iso(value) -> str | None:
     return value.isoformat() if value else None
 
 
-def _coordinator_status(coordinator) -> dict[str, Any]:
+def _coordinator_status(coordinator, entry: ConfigEntry) -> dict[str, Any]:
     """Return what every coordinator shares: whether and when it last worked."""
     last_exception = coordinator.last_exception
     return {
@@ -39,7 +75,8 @@ def _coordinator_status(coordinator) -> dict[str, Any]:
         "last_update_success_time": _iso(getattr(coordinator, "last_update_success_time", None)),
         "update_interval": str(coordinator.update_interval),
         "last_exception": (
-            f"{type(last_exception).__name__}: {last_exception}" if last_exception else None
+            _redact_message(f"{type(last_exception).__name__}: {last_exception}", entry)
+            if last_exception else None
         ),
     }
 
@@ -77,7 +114,7 @@ async def async_get_config_entry_diagnostics(
             "data": dict(entry.data),
             "options": dict(entry.options),
         },
-        "coordinator": _coordinator_status(coordinator),
+        "coordinator": _coordinator_status(coordinator, entry),
     }
 
     if isinstance(coordinator, HydroCoordinator):

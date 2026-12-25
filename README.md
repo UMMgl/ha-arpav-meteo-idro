@@ -180,7 +180,8 @@ rejected with an error.
   removed when the entry reloads; otherwise delete the device from its page.
 * To report a problem, download the **diagnostics** of the entry (**Settings →
   Devices & services → ARPAV Meteo e Idro → ⋮ → Download diagnostics**): the
-  coordinates and the municipality are redacted.
+  coordinates, the municipality, the zone and the chosen weather, METAR and air
+  quality stations are redacted; the river and its gauges are kept.
 * Enable debug logging (see below) and look for `arpav_meteo_idro` in the logs.
 
 ### Known limitations
