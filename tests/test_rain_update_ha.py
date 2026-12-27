@@ -25,6 +25,7 @@ from homeassistant.components.recorder.statistics import (  # noqa: E402
     validate_statistics,
 )
 from homeassistant.components.recorder.tasks import StatisticsTask  # noqa: E402
+from homeassistant.core import CoreState  # noqa: E402
 from homeassistant.helpers import entity_registry as er  # noqa: E402
 from homeassistant.setup import async_setup_component  # noqa: E402
 from pytest_homeassistant.common import async_fire_time_changed, async_mock_service  # noqa: E402
@@ -175,10 +176,10 @@ async def _pass(hass, freezer, minutes):
         await hass.async_block_till_done()
 
 
-async def _start(hass, alias, helper):
+async def _start(hass, alias, helper, initial=False):
     calls = async_mock_service(hass, "notify", "mobile_app_phone")
     if helper:
-        assert await async_setup_component(hass, "input_boolean", {"input_boolean": {helper: {"initial": False}}})
+        assert await async_setup_component(hass, "input_boolean", {"input_boolean": {helper: {"initial": initial}}})
     assert await async_setup_component(hass, "automation", {"automation": [_automation(alias)]})
     await hass.async_block_till_done()
     return calls
@@ -210,6 +211,9 @@ async def test_rain_automation_sends_one_message_per_change(hass, freezer):
         _rain(hass, value)
         await hass.async_block_till_done()
     assert len(calls) == 1
+    _rain(hass, 15)  # between the thresholds for longer than the 30 minutes: not over
+    await _pass(hass, freezer, 40)
+    assert len(calls) == 1 and hass.states.is_state(HELPER, "on")
 
     _rain(hass, 8)
     await _pass(hass, freezer, 20)
@@ -237,6 +241,21 @@ async def test_rain_automation_checks_the_state_after_a_reload(hass, freezer):
     assert len(calls) == 1 and hass.states.is_state(HELPER, "on")
 
 
+@pytest.mark.parametrize(("value", "initial", "text"), [
+    (30, False, "above the 20 mm threshold"), (4, True, "Back to 4 mm"), (15, True, None), (30, True, None)])
+async def test_rain_automation_checks_the_state_at_start(hass, freezer, value, initial, text):
+    """At the start of Home Assistant the helper is put right, with one message if it was wrong."""
+    freezer.move_to(START)
+    hass.set_state(CoreState.not_running)
+    _rain(hass, value)
+    calls = await _start(hass, "Rainfall context at the station", "rain_context_active", initial)
+    assert calls == []
+    await hass.async_start()  # the real start: it arms the automations, then fires the event
+    await hass.async_block_till_done()
+    assert [text in call.data["message"] for call in calls] == ([True] if text else [])
+    assert hass.states.is_state(HELPER, "on" if value > 10 else "off")
+
+
 async def test_rain_binary_sensor_variant(hass, freezer):
     """The variant without a helper: delays, gaps and one message per change."""
     freezer.move_to(START)
@@ -249,12 +268,18 @@ async def test_rain_binary_sensor_variant(hass, freezer):
     sensor = "binary_sensor.rain_context_active"
     assert hass.states.is_state(sensor, "off") and calls == []
 
+    _rain(hass, 25, coverage=0.9)  # incomplete: never a start
+    await _pass(hass, freezer, 10)
+    assert hass.states.is_state(sensor, "off") and calls == []
     _rain(hass, 25)
     await _pass(hass, freezer, 3)
     assert not hass.states.is_state(sensor, "on")
     await _pass(hass, freezer, 3)
     assert hass.states.is_state(sensor, "on") and len(calls) == 1
     _rain(hass, "unknown", coverage=0.5)
+    await _pass(hass, freezer, 40)
+    assert hass.states.is_state(sensor, "on") and len(calls) == 1
+    _rain(hass, 15)  # between the thresholds
     await _pass(hass, freezer, 40)
     assert hass.states.is_state(sensor, "on") and len(calls) == 1
     _rain(hass, 8)
@@ -267,10 +292,10 @@ async def test_river_automation_waits_for_the_confirmation_time(hass, freezer):
     """A short excursion sends nothing; a confirmed one sends the band, then the return."""
     freezer.move_to(START)
 
-    def river(state, level):
+    def river(state, level, quality="valid", age=0):
         hass.states.async_set(RIVER, state, {
-            "quality": "valid", "station_name": "Bacchiglione a Vicenza", "level_m": level, "trend": "rising",
-            "source_observed_at": (START + timedelta(hours=1)).isoformat(),
+            "quality": quality, "station_name": "Bacchiglione a Vicenza", "level_m": level, "trend": "rising",
+            "source_observed_at": (datetime.now(UTC) - timedelta(minutes=age)).isoformat(),
             "guardia1_m": 3.0, "guardia2_m": 4.0, "guardia3_m": 5.0})
 
     river("below_g1", 1.0)
@@ -280,6 +305,12 @@ async def test_river_automation_waits_for_the_confirmation_time(hass, freezer):
     river("below_g1", 2.9)
     await _pass(hass, freezer, 25)
     assert calls == []  # neither the short excursion nor a return without an alert
+    river("g1_g2", 3.4, quality="last_sample_invalid")
+    await _pass(hass, freezer, 25)
+    river("g1_g2", 3.4, age=80)  # older than 90 minutes before the 20 are over
+    await _pass(hass, freezer, 25)
+    assert calls == []
+    river("below_g1", 2.9)
     river("g1_g2", 3.4)
     await _pass(hass, freezer, 22)
     assert len(calls) == 1 and "G1" in calls[0].data["message"]
