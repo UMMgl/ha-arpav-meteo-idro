@@ -244,7 +244,7 @@
     the end. The `sync` run (Home Assistant start, automation reload) puts the
     helper right if the total crossed a threshold while the automation was not
     running (it does not wait the 30 minutes: it only closes an episode that
-    is already low). Not run on a real instance: **to be verified**, as is the
+    is already low). Start and reload are covered by a test; **to be verified** is the
     case of a start before the station entity exists (then `sync` does nothing
     and the next crossing is handled normally).
   * `mode: queued` keeps both messages if the two triggers fire close together;
