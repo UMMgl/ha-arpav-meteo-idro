@@ -57,10 +57,10 @@ async def _compile(recorder, hass, moment):
     await async_wait_recording_done(hass)  # also waits for a task that is running
 
 
-async def _rows(recorder, hass, entity_id):
+async def _rows(recorder, hass, entity_id, *others):
     result = await recorder.async_add_executor_job(
         lambda: statistics_during_period(
-            hass, START - timedelta(hours=1), None, {entity_id}, "5minute", None, {"mean", "sum", "max"}))
+            hass, START - timedelta(hours=1), None, {entity_id, *others}, "5minute", None, {"mean", "sum", "max"}))
     return result.get(entity_id, [])
 
 
@@ -123,7 +123,10 @@ async def test_statistics_after_the_update(recorder_mock, enable_custom_integrat
             assert meta["has_sum"] is True
         else:  # from a sum to mean, minimum and maximum
             assert len(rows) == 2 and rows[-1]["mean"] is not None
-            assert all("sum" not in row for row in rows)  # the old sums are no longer returned
+            assert all("sum" not in row for row in rows)  # asked alone: no sum at all
+            # asked with a sensor that has a sum, the old value comes back, and no new one
+            both = await _rows(recorder_mock, hass, entity_id, ids["precipitation_cumulative_today"])
+            assert both[0]["sum"] is not None and both[-1]["sum"] is None
             assert meta["has_sum"] is False
     assert await hass.config_entries.async_unload(entry.entry_id)
 
